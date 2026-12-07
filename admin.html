@@ -438,6 +438,81 @@
           </div>
         </div>
 
+        <form class="admin-card admin-form" id="cont-form-compra">
+          <h2>Compra de mercancía a proveedor</h2>
+          <p class="admin-hint">Suma las unidades al inventario, actualiza el costo promedio y contabiliza la compra. Usa esto en vez de "Movimientos → Entrada" cuando compres mercancía.</p>
+          <div class="admin-form-grid">
+            <div class="form-group"><label>Fecha *</label><input type="date" name="fecha" required></div>
+            <div class="form-group"><label>Proveedor *</label><input type="text" name="proveedor" required placeholder="Moto Partes S.A.S."></div>
+            <div class="form-group"><label>NIT proveedor</label><input type="text" name="nit"></div>
+            <div class="form-group"><label>N.º factura del proveedor</label><input type="text" name="factura" placeholder="FE-1023"></div>
+            <div class="form-group"><label>Forma de pago</label>
+              <select name="formaPago">
+                <option value="Credito">A crédito (le debemos al proveedor)</option>
+                <option value="Contado-Efectivo">Contado · Efectivo</option>
+                <option value="Contado-Banco">Contado · Cuenta bancaria</option>
+                <option value="Contado-Nequi">Contado · Nequi / Daviplata</option>
+              </select>
+            </div>
+          </div>
+          <div class="admin-table-wrap cont-items">
+            <table class="admin-table">
+              <thead><tr><th>Producto</th><th>Cantidad</th><th>Costo unitario sin IVA</th><th>IVA</th><th class="num">Total</th><th></th></tr></thead>
+              <tbody id="cont-compra-items"></tbody>
+            </table>
+          </div>
+          <div class="admin-buttons">
+            <button type="button" class="btn btn-secondary" id="cont-agregar-compra-item">+ Agregar producto</button>
+          </div>
+          <div class="cont-totales" id="cont-compra-totales"></div>
+          <div id="cont-compra-msg"></div>
+          <div class="admin-form-actions">
+            <button type="submit" class="btn btn-primary">Registrar compra</button>
+          </div>
+        </form>
+
+        <div class="admin-card">
+          <h2>Compras registradas</h2>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Fecha</th><th>Proveedor</th><th>Factura</th><th>Pago</th><th class="num">Subtotal</th><th class="num">IVA</th><th class="num">Total</th><th>Estado</th><th class="actions"></th></tr></thead>
+              <tbody id="cont-tabla-compras"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <form class="admin-card admin-form" id="cont-form-gasto">
+          <h2>Gasto o pago rápido</h2>
+          <div class="admin-form-grid">
+            <div class="form-group"><label>Fecha *</label><input type="date" name="fecha" required></div>
+            <div class="form-group"><label>Concepto *</label>
+              <select name="concepto" id="cont-gasto-concepto"></select>
+            </div>
+            <div class="form-group"><label>Valor sin IVA *</label><input type="number" name="valor" min="1" step="1" required></div>
+            <div class="form-group"><label>IVA descontable</label>
+              <select name="iva">
+                <option value="0">Sin IVA</option>
+                <option value="0.19">19 %</option>
+                <option value="0.05">5 %</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Pagado con</label>
+              <select name="pagadoCon">
+                <option value="110505">Efectivo (caja)</option>
+                <option value="111005">Cuenta bancaria</option>
+                <option value="111010">Nequi / Daviplata</option>
+                <option value="233595">Queda por pagar</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Detalle</label><input type="text" name="detalle" placeholder="Arriendo diciembre, recibo de luz..."></div>
+          </div>
+          <p class="admin-hint" id="cont-gasto-ayuda"></p>
+          <div id="cont-gasto-msg"></div>
+          <div class="admin-form-actions">
+            <button type="submit" class="btn btn-primary">Registrar</button>
+          </div>
+        </form>
+
         <form class="admin-card admin-form" id="cont-form-asiento">
           <h2>Asiento manual (compras, arriendo, servicios...)</h2>
           <div class="admin-form-grid">

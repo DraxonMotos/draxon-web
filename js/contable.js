@@ -51,6 +51,7 @@
      ========================= */
   let datos = { config: {}, empleados: [], facturas: [], liquidaciones: [] };
   let asientos = [];
+  let compras = [];
   let cargado = false;
   let reporte = "diario";
 
@@ -59,6 +60,12 @@
       datos = await rpc("admin_cont_cargar");
       cargado = true;
       await cargarAsientos();
+      try {
+        compras = await rpc("admin_cont_listar_compras");
+      } catch (error) {
+        compras = [];
+        mensaje(el("cont-compra-msg"), "Falta correr supabase/06-compras-a-proveedores.sql en Supabase.", "warning");
+      }
       pintarTodo();
     } catch (error) {
       const texto = /admin_cont_cargar/.test(error.message)
@@ -81,6 +88,8 @@
     pintarKpis();
     pintarReporte();
     pintarEmpresa();
+    pintarCompras();
+    if (!cuerpoCompra.children.length && Inventario.obtenerProductos().length) { agregarItemCompra(); calcularCompra(); }
   }
 
   // Carga al abrir por primera vez una de las pestañas, y con "↻ Actualizar"
@@ -701,6 +710,198 @@
   });
 
   /* =========================
+     COMPRAS A PROVEEDORES
+     ========================= */
+  const formCompra = el("cont-form-compra");
+  const cuerpoCompra = el("cont-compra-items");
+
+  function opcionesProductos() {
+    return Inventario.obtenerProductos()
+      .map(p => `<option value="${p.id}" data-costo="${p.costo || 0}">${limpiar(p.nombre)} · ${limpiar(p.sku)}</option>`).join("");
+  }
+
+  function agregarItemCompra() {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><select class="c-prod">${opcionesProductos()}</select></td>
+      <td><input type="number" class="c-cant" value="1" min="1" step="1"></td>
+      <td><input type="number" class="c-costo" value="0" min="0" step="1"></td>
+      <td><select class="c-iva"><option value="0.19">19 %</option><option value="0.05">5 %</option><option value="0">Sin IVA</option></select></td>
+      <td class="num c-total">$ 0</td>
+      <td><button type="button" class="admin-mini cont-quitar" title="Quitar">✕</button></td>`;
+    // Sugiere el costo actual del producto
+    const sugerir = () => {
+      const opcion = tr.querySelector(".c-prod").selectedOptions[0];
+      if (opcion) tr.querySelector(".c-costo").value = opcion.dataset.costo || 0;
+    };
+    tr.querySelector(".c-prod").addEventListener("change", () => { sugerir(); calcularCompra(); });
+    sugerir();
+    cuerpoCompra.appendChild(tr);
+  }
+
+  function leerItemsCompra() {
+    return [...cuerpoCompra.querySelectorAll("tr")].map(tr => {
+      const cantidad = Number(tr.querySelector(".c-cant").value) || 0;
+      const costoUnitario = Number(tr.querySelector(".c-costo").value) || 0;
+      const ivaTasa = Number(tr.querySelector(".c-iva").value);
+      const base = Math.round(cantidad * costoUnitario);
+      const iva = Math.round(base * ivaTasa);
+      return { productoId: Number(tr.querySelector(".c-prod").value), cantidad, costoUnitario, ivaTasa, base, iva, fila: tr };
+    });
+  }
+
+  function calcularCompra() {
+    const items = leerItemsCompra();
+    items.forEach(i => (i.fila.querySelector(".c-total").textContent = pesos(i.base + i.iva)));
+    const subtotal = items.reduce((s, i) => s + i.base, 0);
+    const iva = items.reduce((s, i) => s + i.iva, 0);
+    el("cont-compra-totales").innerHTML = `
+      <div><span>Subtotal</span><strong>${pesos(subtotal)}</strong></div>
+      <div><span>IVA descontable</span><strong>${pesos(iva)}</strong></div>
+      <div class="cont-gran-total"><span>Total compra</span><strong>${pesos(subtotal + iva)}</strong></div>`;
+  }
+
+  el("cont-agregar-compra-item").addEventListener("click", () => { agregarItemCompra(); calcularCompra(); });
+  cuerpoCompra.addEventListener("input", calcularCompra);
+  cuerpoCompra.addEventListener("change", calcularCompra);
+  cuerpoCompra.addEventListener("click", e => {
+    if (!e.target.matches(".cont-quitar")) return;
+    e.target.closest("tr").remove();
+    if (!cuerpoCompra.children.length) agregarItemCompra();
+    calcularCompra();
+  });
+
+  formCompra.addEventListener("submit", async e => {
+    e.preventDefault();
+    const d = datosDe(formCompra);
+    const items = leerItemsCompra().filter(i => i.productoId && i.cantidad > 0);
+    if (!items.length) return mensaje(el("cont-compra-msg"), "Agrega al menos un producto con cantidad.", "warning");
+    if (items.some(i => i.costoUnitario <= 0)) return mensaje(el("cont-compra-msg"), "Escribe el costo unitario de cada producto.", "warning");
+
+    const boton = formCompra.querySelector("[type=submit]");
+    boton.disabled = true;
+    try {
+      await rpc("admin_cont_registrar_compra", {
+        p: {
+          fecha: d.fecha,
+          proveedor: { nombre: d.proveedor, nit: d.nit },
+          factura: d.factura,
+          formaPago: d.formaPago,
+          items: items.map(({ fila, base, iva, ...resto }) => resto)
+        }
+      });
+      formCompra.reset();
+      formCompra.elements.fecha.value = hoy();
+      mensaje(el("cont-compra-msg"), "Compra registrada: el inventario y la contabilidad quedaron actualizados.");
+      // Recarga inventario (pestañas de admin.js) y contabilidad
+      if (typeof refrescarTodo === "function") await refrescarTodo(true);
+      cuerpoCompra.innerHTML = "";
+      agregarItemCompra();
+      calcularCompra();
+      await cargarTodo();
+    } catch (error) {
+      mensaje(el("cont-compra-msg"), error.message, "warning");
+    } finally {
+      boton.disabled = false;
+    }
+  });
+
+  function pintarCompras() {
+    el("cont-tabla-compras").innerHTML = compras.map(c => `
+      <tr>
+        <td>${limpiar(c.fecha)}</td>
+        <td>${limpiar(c.proveedor?.nombre)}${c.proveedor?.nit ? `<br><span class="muted">NIT ${limpiar(c.proveedor.nit)}</span>` : ""}</td>
+        <td class="mono">${limpiar(c.factura)}</td>
+        <td>${c.forma_pago === "Credito" ? "Crédito" : "Contado"}</td>
+        <td class="num">${pesos(c.subtotal)}</td>
+        <td class="num">${pesos(c.iva)}</td>
+        <td class="num"><strong>${pesos(c.total)}</strong></td>
+        <td>${c.estado === "Anulada" ? `<span class="badge out">Anulada</span>` : `<span class="badge in">Vigente</span>`}</td>
+        <td class="actions">${c.estado === "Anulada" ? "" : `<button class="admin-mini" data-anular-compra="${c.id}">Anular</button>`}</td>
+      </tr>`).join("") || `<tr><td colspan="9" class="admin-empty">Aún no hay compras registradas.</td></tr>`;
+  }
+
+  el("cont-tabla-compras").addEventListener("click", async e => {
+    const b = e.target.closest("[data-anular-compra]");
+    if (!b) return;
+    const c = compras.find(x => String(x.id) === b.dataset.anularCompra);
+    if (!confirm("¿Anular la compra a " + c.proveedor?.nombre + "? Se sacan esas unidades del inventario y se reversa el asiento.")) return;
+    try {
+      await rpc("admin_cont_anular_compra", { p_id: c.id });
+      if (typeof refrescarTodo === "function") await refrescarTodo(true);
+      await cargarTodo();
+    } catch (error) {
+      alert(error.message);
+    }
+  });
+
+  /* =========================
+     GASTOS Y PAGOS RÁPIDOS
+     ========================= */
+  const formGasto = el("cont-form-gasto");
+
+  // pago: true = no es un gasto nuevo sino el pago de algo que se debía (sin IVA)
+  const CONCEPTOS = [
+    { id: "arriendo", nombre: "Arriendo del local", cuenta: "512010" },
+    { id: "energia", nombre: "Energía", cuenta: "513530" },
+    { id: "agua", nombre: "Acueducto y alcantarillado", cuenta: "513525" },
+    { id: "internet", nombre: "Teléfono e internet", cuenta: "513535" },
+    { id: "publicidad", nombre: "Publicidad y redes sociales", cuenta: "523560" },
+    { id: "lavado", nombre: "Insumos de lavado y aseo", cuenta: "529505" },
+    { id: "cafe", nombre: "Insumos del café", cuenta: "614005" },
+    { id: "banco", nombre: "Gastos bancarios", cuenta: "530505" },
+    { id: "pasarela", nombre: "Comisión pasarela de pagos", cuenta: "530515" },
+    { id: "proveedor", nombre: "Pago a proveedor (compra a crédito)", cuenta: "220505", pago: true },
+    { id: "nomina", nombre: "Pago de nómina (neto a empleados)", cuenta: "250505", pago: true },
+    { id: "eps", nombre: "Pago seguridad social · salud", cuenta: "237005", pago: true },
+    { id: "pension", nombre: "Pago seguridad social · pensión", cuenta: "238030", pago: true },
+    { id: "arl", nombre: "Pago ARL", cuenta: "237006", pago: true },
+    { id: "parafiscales", nombre: "Pago caja, ICBF y SENA", cuenta: "237010", pago: true }
+  ];
+
+  el("cont-gasto-concepto").innerHTML = CONCEPTOS
+    .map(c => `<option value="${c.id}">${limpiar(c.nombre)}</option>`).join("");
+
+  function ajustarGasto() {
+    const c = CONCEPTOS.find(x => x.id === formGasto.elements.concepto.value);
+    const iva = formGasto.elements.iva;
+    iva.disabled = Boolean(c.pago);
+    if (c.pago) iva.value = "0";
+    formGasto.elements.pagadoCon.querySelector('[value="233595"]').disabled = Boolean(c.pago);
+    if (c.pago && formGasto.elements.pagadoCon.value === "233595") formGasto.elements.pagadoCon.value = "111005";
+    el("cont-gasto-ayuda").textContent = c.pago
+      ? "Es un pago de algo que ya estaba registrado como deuda: baja la deuda y sale el dinero."
+      : "Se registra como gasto del periodo (cuenta " + c.cuenta + ").";
+  }
+  formGasto.elements.concepto.addEventListener("change", ajustarGasto);
+
+  formGasto.addEventListener("submit", async e => {
+    e.preventDefault();
+    const d = datosDe(formGasto);
+    const c = CONCEPTOS.find(x => x.id === d.concepto);
+    const valor = Math.round(Number(d.valor) || 0);
+    const iva = c.pago ? 0 : Math.round(valor * Number(d.iva || 0));
+    if (valor <= 0) return mensaje(el("cont-gasto-msg"), "Escribe el valor.", "warning");
+
+    const detalle = d.detalle.trim() || c.nombre;
+    const lineas = [
+      { cuenta: c.cuenta, detalle, debito: valor, credito: 0 },
+      { cuenta: "240810", detalle: "IVA descontable", debito: iva, credito: 0 },
+      { cuenta: d.pagadoCon, detalle, debito: 0, credito: valor + iva }
+    ];
+    try {
+      await rpc("admin_cont_asiento_manual", { p: { fecha: d.fecha, descripcion: c.nombre + (d.detalle.trim() ? " · " + d.detalle.trim() : ""), lineas } });
+      formGasto.reset();
+      formGasto.elements.fecha.value = hoy();
+      ajustarGasto();
+      mensaje(el("cont-gasto-msg"), "Registrado: " + c.nombre + " por " + pesos(valor + iva) + ".");
+      await cambiarPeriodo();
+    } catch (error) {
+      mensaje(el("cont-gasto-msg"), error.message, "warning");
+    }
+  });
+
+  /* =========================
      EMPRESA Y PARÁMETROS
      ========================= */
   const formEmpresa = el("cont-form-empresa");
@@ -748,6 +949,9 @@
      ========================= */
   formFactura.elements.fecha.value = hoy();
   formAsiento.elements.fecha.value = hoy();
+  formCompra.elements.fecha.value = hoy();
+  formGasto.elements.fecha.value = hoy();
+  ajustarGasto();
   formLiq.elements.periodo.value = mesActual();
   el("cont-mes").value = mesActual();
   agregarItem();

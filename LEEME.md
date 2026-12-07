@@ -24,7 +24,8 @@ DRAXON PAGINA WEB/
     ├── 02-productos-iniciales.sql
     ├── 03-agregar-administrador.sql
     ├── 04-pagos-y-stock-apartado.sql
-    └── 05-contabilidad-y-nomina.sql
+    ├── 05-contabilidad-y-nomina.sql
+    └── 06-compras-a-proveedores.sql
 ```
 
 `js/product.js` ya no se usa: los productos ahora están en la base de datos. Bórralo de tu carpeta.
@@ -65,6 +66,9 @@ Abre `index.html` con Live Server. Deben aparecer los 6 productos. Entra a `admi
 - **Facturación:** ventas de mostrador (tienda, lavado con IVA 19 %, café con impoconsumo 8 %) con su asiento. Los pedidos online aparecen solos al marcarlos **Pagado** (precios con IVA incluido) e incluyen el costo de la mercancía. Si se cancelan después, se reversan.
 - **Nómina:** empleados, liquidación mensual (extras, recargo dominical 90 %, jornada 42 h, auxilio, salud, pensión, aportes, provisiones), desprendible y asiento.
 - **Contabilidad:** libro diario, balance de prueba, estado de resultados (mes o acumulado del año), asientos manuales y datos de la empresa.
+- **Compras a proveedores (script 06):** en Contabilidad → "Compra de mercancía". Suma unidades al inventario, actualiza el costo promedio y contabiliza (inventario + IVA descontable contra proveedores o caja/banco). Se puede anular. Usarlo en vez de "Movimientos → Entrada" cuando se compra mercancía.
+- **Gastos y pagos rápidos:** arriendo, servicios, publicidad, insumos, pago a proveedores, pago de nómina y seguridad social, sin armar el asiento a mano.
+- **Orden de scripts:** si se vuelve a correr el 04, correr después el 05 y el 06 (el 04 reinicia permisos).
 - La factura y la nómina **legales** se emiten en la DIAN (Solución Gratuita). Luego se pega el CUFE o el CUNE en el panel.
 - Supuestos a validar con el contador: cuentas PUC, exoneración art. 114-1 (S.A.S.), régimen ordinario o Simple. No calcula retención en la fuente de salarios.
 
