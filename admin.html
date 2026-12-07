@@ -13,6 +13,7 @@
   <meta name="theme-color" content="#05070c">
   <link rel="stylesheet" href="css/styles.css">
   <link rel="stylesheet" href="css/admin.css">
+  <link rel="stylesheet" href="css/contable.css">
 </head>
 <body class="admin-body">
 
@@ -38,7 +39,7 @@
         <img src="img/logo-draxon.png" alt="Draxon Motos">
         <div>
           <strong>Panel Draxon</strong>
-          <span>Inventario y pedidos</span>
+          <span>Inventario, pedidos y contabilidad</span>
         </div>
       </div>
 
@@ -47,6 +48,9 @@
         <button class="admin-tab" data-tab="productos">Productos</button>
         <button class="admin-tab" data-tab="movimientos">Movimientos</button>
         <button class="admin-tab" data-tab="pedidos">Pedidos</button>
+        <button class="admin-tab" data-tab="facturacion">Facturación</button>
+        <button class="admin-tab" data-tab="nomina">Nómina</button>
+        <button class="admin-tab" data-tab="contabilidad">Contabilidad</button>
         <button class="admin-tab" data-tab="datos">Exportar</button>
       </nav>
 
@@ -253,6 +257,239 @@
         </div>
       </section>
 
+      <!-- ===== FACTURACIÓN (mostrador) ===== -->
+      <section class="admin-panel" id="tab-facturacion">
+        <h1>Facturación</h1>
+        <p class="admin-hint cont-aviso">
+          Aquí se registran y contabilizan las ventas. <strong>La factura legal se emite en la DIAN</strong>
+          (Solución Gratuita o proveedor tecnológico) y luego pegas el CUFE. Los pedidos de la tienda online
+          aparecen solos cuando los marcas como <strong>Pagado</strong>.
+        </p>
+
+        <form class="admin-card admin-form" id="cont-form-factura">
+          <h2>Venta de mostrador (tienda, lavado, café)</h2>
+          <div class="admin-form-grid">
+            <div class="form-group"><label>Fecha *</label><input type="date" name="fecha" required></div>
+            <div class="form-group"><label>Forma de pago</label>
+              <select name="formaPago">
+                <option value="Contado-Efectivo">Contado · Efectivo</option>
+                <option value="Contado-Transferencia">Contado · Nequi / Daviplata / Bre-B</option>
+                <option value="Contado-Tarjeta">Contado · Tarjeta / cuenta bancaria</option>
+                <option value="Credito">Crédito</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Tipo doc. cliente</label>
+              <select name="clienteTipoDoc">
+                <option value="CC">CC</option><option value="NIT">NIT</option><option value="CE">CE</option>
+                <option value="PP">Pasaporte</option><option value="CF">Consumidor final</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Número doc.</label><input type="text" name="clienteDoc" placeholder="222222222222"></div>
+            <div class="form-group"><label>Nombre cliente</label><input type="text" name="clienteNombre" placeholder="Consumidor final"></div>
+            <div class="form-group"><label>Correo cliente</label><input type="email" name="clienteCorreo"></div>
+          </div>
+
+          <div class="admin-table-wrap cont-items">
+            <table class="admin-table">
+              <thead><tr><th>Línea</th><th>Descripción</th><th>Cant.</th><th>Precio unit. sin impuesto</th><th>Impuesto</th><th class="num">Total</th><th></th></tr></thead>
+              <tbody id="cont-items"></tbody>
+            </table>
+          </div>
+          <div class="admin-buttons">
+            <button type="button" class="btn btn-secondary" id="cont-agregar-item">+ Agregar ítem</button>
+          </div>
+          <div class="cont-totales" id="cont-totales"></div>
+          <div id="cont-factura-msg"></div>
+          <div class="admin-form-actions">
+            <button type="submit" class="btn btn-primary">Guardar y contabilizar</button>
+          </div>
+        </form>
+
+        <div class="admin-card">
+          <h2>Ventas registradas</h2>
+          <div class="admin-toolbar">
+            <input type="search" id="cont-buscar-factura" placeholder="Buscar por número o cliente...">
+            <select id="cont-filtro-factura">
+              <option value="">Todas</option>
+              <option value="pendiente">Sin CUFE</option>
+              <option value="mostrador">Mostrador</option>
+              <option value="online">Tienda online</option>
+            </select>
+          </div>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Número</th><th>Fecha</th><th>Origen</th><th>Cliente</th><th class="num">Subtotal</th><th class="num">Impuestos</th><th class="num">Total</th><th>DIAN</th><th class="actions"></th></tr></thead>
+              <tbody id="cont-tabla-facturas"></tbody>
+            </table>
+          </div>
+          <div class="admin-buttons">
+            <button class="btn btn-secondary" id="cont-csv-facturas">Descargar ventas (CSV)</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== NÓMINA ===== -->
+      <section class="admin-panel" id="tab-nomina">
+        <h1>Nómina</h1>
+
+        <form class="admin-card admin-form" id="cont-form-empleado">
+          <h2 id="cont-titulo-empleado">Nuevo empleado</h2>
+          <input type="hidden" name="idEmpleado">
+          <div class="admin-form-grid">
+            <div class="form-group"><label>Nombre completo *</label><input type="text" name="nombre" required></div>
+            <div class="form-group"><label>Cédula *</label><input type="text" name="documento" required></div>
+            <div class="form-group"><label>Cargo</label><input type="text" name="cargo" placeholder="Lavador, barista, vendedor..."></div>
+            <div class="form-group"><label>Fecha de ingreso</label><input type="date" name="ingreso"></div>
+            <div class="form-group"><label>Salario básico mensual *</label><input type="number" name="salario" min="0" step="1" required></div>
+            <div class="form-group"><label>Tipo de contrato</label>
+              <select name="contrato">
+                <option>Término indefinido</option><option>Término fijo</option>
+                <option>Obra o labor</option><option>Aprendizaje</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Riesgo ARL</label>
+              <select name="riesgoArl">
+                <option value="I">Clase I (oficina, ventas, café)</option>
+                <option value="II">Clase II</option><option value="III">Clase III</option>
+                <option value="IV">Clase IV</option><option value="V">Clase V</option>
+              </select>
+            </div>
+            <div class="form-group"><label>EPS</label><input type="text" name="eps"></div>
+            <div class="form-group"><label>Fondo de pensión</label><input type="text" name="pension"></div>
+            <div class="form-group"><label>Caja de compensación</label><input type="text" name="caja"></div>
+            <div class="form-group"><label>Banco / cuenta</label><input type="text" name="cuenta"></div>
+          </div>
+          <div id="cont-empleado-msg"></div>
+          <div class="admin-form-actions">
+            <button type="submit" class="btn btn-primary">Guardar empleado</button>
+            <button type="reset" class="btn btn-secondary">Limpiar</button>
+          </div>
+        </form>
+
+        <div class="admin-card">
+          <h2>Empleados activos</h2>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Nombre</th><th>Cédula</th><th>Cargo</th><th class="num">Salario</th><th>ARL</th><th class="actions"></th></tr></thead>
+              <tbody id="cont-tabla-empleados"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <form class="admin-card admin-form" id="cont-form-liquidacion">
+          <h2>Liquidar mes</h2>
+          <div class="admin-form-grid">
+            <div class="form-group"><label>Periodo *</label><input type="month" name="periodo" required></div>
+            <div class="form-group"><label>Empleado *</label><select name="empleadoId" id="cont-select-empleado" required></select></div>
+            <div class="form-group"><label>Días trabajados</label><input type="number" name="dias" value="30" min="0" max="30"></div>
+            <div class="form-group"><label>Horas extra diurnas</label><input type="number" name="hed" value="0" min="0" step="0.5"></div>
+            <div class="form-group"><label>Horas extra nocturnas</label><input type="number" name="hen" value="0" min="0" step="0.5"></div>
+            <div class="form-group"><label>Horas recargo nocturno</label><input type="number" name="rn" value="0" min="0" step="0.5"></div>
+            <div class="form-group"><label>Horas dominical / festivo</label><input type="number" name="hdf" value="0" min="0" step="0.5"></div>
+            <div class="form-group"><label>Extra diurna dom./fest.</label><input type="number" name="heddf" value="0" min="0" step="0.5"></div>
+            <div class="form-group"><label>Extra nocturna dom./fest.</label><input type="number" name="hendf" value="0" min="0" step="0.5"></div>
+            <div class="form-group"><label>Comisiones (salarial)</label><input type="number" name="comisiones" value="0" min="0"></div>
+            <div class="form-group"><label>Bonificación no salarial</label><input type="number" name="noSalarial" value="0" min="0"></div>
+            <div class="form-group"><label>Otras deducciones (préstamos)</label><input type="number" name="otrasDeducciones" value="0" min="0"></div>
+          </div>
+          <div id="cont-liquidacion-msg"></div>
+          <div class="admin-form-actions">
+            <button type="button" class="btn btn-secondary" id="cont-previsualizar">Previsualizar</button>
+            <button type="submit" class="btn btn-primary">Guardar y contabilizar</button>
+          </div>
+          <div id="cont-desprendible"></div>
+        </form>
+
+        <div class="admin-card">
+          <h2>Liquidaciones</h2>
+          <p class="admin-hint">Transmite la nómina electrónica en la DIAN dentro de los 10 primeros días del mes siguiente y pega aquí el CUNE.</p>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Periodo</th><th>Empleado</th><th class="num">Devengado</th><th class="num">Deducciones</th><th class="num">Neto</th><th class="num">Costo empresa</th><th>DIAN</th><th class="actions"></th></tr></thead>
+              <tbody id="cont-tabla-liquidaciones"></tbody>
+            </table>
+          </div>
+          <div class="admin-buttons">
+            <button class="btn btn-secondary" id="cont-csv-nomina">Descargar nómina (CSV)</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== CONTABILIDAD ===== -->
+      <section class="admin-panel" id="tab-contabilidad">
+        <h1>Contabilidad</h1>
+
+        <div class="kpi-grid" id="cont-kpis"></div>
+
+        <div class="admin-card">
+          <div class="admin-toolbar cont-filtros">
+            <label class="cont-inline">Mes <input type="month" id="cont-mes"></label>
+            <label class="cont-inline"><input type="checkbox" id="cont-acumulado"> Acumulado desde enero</label>
+          </div>
+          <div class="cont-subtabs">
+            <button class="cont-subtab active" data-reporte="diario">Libro diario</button>
+            <button class="cont-subtab" data-reporte="balance">Balance de prueba</button>
+            <button class="cont-subtab" data-reporte="resultados">Estado de resultados</button>
+            <button class="cont-subtab" data-reporte="puc">Plan de cuentas</button>
+          </div>
+          <div class="admin-table-wrap" id="cont-reporte"></div>
+          <div class="admin-buttons">
+            <button class="btn btn-secondary" id="cont-csv-diario">Descargar libro diario (CSV)</button>
+          </div>
+        </div>
+
+        <form class="admin-card admin-form" id="cont-form-asiento">
+          <h2>Asiento manual (compras, arriendo, servicios...)</h2>
+          <div class="admin-form-grid">
+            <div class="form-group"><label>Fecha *</label><input type="date" name="fecha" required></div>
+            <div class="form-group form-full"><label>Descripción *</label><input type="text" name="descripcion" required placeholder="Pago arriendo diciembre"></div>
+          </div>
+          <div class="admin-table-wrap cont-items">
+            <table class="admin-table">
+              <thead><tr><th>Cuenta (PUC)</th><th>Detalle</th><th>Débito</th><th>Crédito</th><th></th></tr></thead>
+              <tbody id="cont-lineas"></tbody>
+            </table>
+          </div>
+          <div class="admin-buttons">
+            <button type="button" class="btn btn-secondary" id="cont-agregar-linea">+ Agregar línea</button>
+            <span class="cont-cuadre" id="cont-cuadre"></span>
+          </div>
+          <div id="cont-asiento-msg"></div>
+          <div class="admin-form-actions">
+            <button type="submit" class="btn btn-primary">Registrar asiento</button>
+          </div>
+        </form>
+
+        <form class="admin-card admin-form" id="cont-form-empresa">
+          <h2>Datos de la empresa</h2>
+          <div class="admin-form-grid">
+            <div class="form-group"><label>Razón social</label><input type="text" name="razonSocial"></div>
+            <div class="form-group"><label>NIT (sin DV)</label><input type="text" name="nit"></div>
+            <div class="form-group"><label>DV</label><input type="text" name="dv" maxlength="1"></div>
+            <div class="form-group"><label>Régimen</label>
+              <select name="regimen">
+                <option value="ordinario">Responsable de IVA (ordinario)</option>
+                <option value="simple">Régimen Simple de Tributación</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Prefijo ventas mostrador</label><input type="text" name="prefijo" maxlength="4"></div>
+            <div class="form-group"><label>Exonerada de aportes (art. 114-1 E.T.)</label>
+              <select name="exonerada">
+                <option value="si">Sí (S.A.S., empleados &lt; 10 SMMLV)</option>
+                <option value="no">No</option>
+              </select>
+            </div>
+          </div>
+          <div id="cont-empresa-msg"></div>
+          <div class="admin-form-actions">
+            <button type="submit" class="btn btn-primary">Guardar datos</button>
+          </div>
+          <h2 class="cont-sep">Parámetros legales vigentes</h2>
+          <p class="admin-hint">Se cambian en <code>js/parametros.js</code>. Actualízalos cada enero.</p>
+          <div class="admin-table-wrap" id="cont-parametros"></div>
+        </form>
+      </section>
+
       <!-- ===== EXPORTAR ===== -->
       <section class="admin-panel" id="tab-datos">
         <h1>Exportar y copias de seguridad</h1>
@@ -288,5 +525,9 @@
   <script src="js/config.js"></script>
   <script src="js/store.js"></script>
   <script src="js/admin.js"></script>
+  <script src="js/parametros.js"></script>
+  <script src="js/puc.js"></script>
+  <script src="js/nomina.js"></script>
+  <script src="js/contable.js"></script>
 </body>
 </html>

@@ -8,18 +8,23 @@ HTML, CSS y JavaScript puro. Los productos, el stock, los movimientos y los pedi
 DRAXON PAGINA WEB/
 ├── index.html, productos.html, producto.html, carrito.html,
 │   checkout.html, consulta-pedido.html, contacto.html
-├── admin.html                 ← panel de inventario y pedidos
-├── css/  styles.css, admin.css
+├── admin.html                 ← panel de inventario, pedidos y contabilidad
+├── css/  styles.css, admin.css, contable.css
 ├── js/   config.js            ← AQUÍ van tus datos de Supabase
 │         store.js             ← conexión con la base de datos
 │         app.js               ← lógica de la tienda
 │         admin.js             ← lógica del panel
+│         contable.js          ← pestañas Facturación, Nómina y Contabilidad
+│         parametros.js        ← salario mínimo, auxilio, tarifas (ACTUALIZAR CADA ENERO)
+│         puc.js               ← plan de cuentas
+│         nomina.js            ← cálculo de nómina
 ├── img/                       ← fotos (ver img/LEEME.txt)
 └── supabase/                  ← scripts para pegar en Supabase
     ├── 01-crear-base-de-datos.sql
     ├── 02-productos-iniciales.sql
     ├── 03-agregar-administrador.sql
-    └── 04-pagos-y-stock-apartado.sql
+    ├── 04-pagos-y-stock-apartado.sql
+    └── 05-contabilidad-y-nomina.sql
 ```
 
 `js/product.js` ya no se usa: los productos ahora están en la base de datos. Bórralo de tu carpeta.
@@ -54,6 +59,14 @@ Abre `index.html` con Live Server. Deben aparecer los 6 productos. Entra a `admi
 - Correr `supabase/04-pagos-y-stock-apartado.sql` en el SQL Editor (una vez; se puede repetir sin problema).
 - Llenar los datos de cobro en `js/config.js` → `PAGOS` (número de Nequi, Daviplata, llave Bre-B, cuenta bancaria y titular). Si un medio queda vacío, al cliente se le dice que le mandamos los datos por WhatsApp; con `activo: false` se oculta.
 - Flujo: el cliente confirma → pedido **Pendiente de pago** y unidades **apartadas** 24 horas → envía comprobante por WhatsApp → en el panel lo marcas **Pagado** (pide la referencia del comprobante) y ahí sale del inventario. Si no paga en 24 horas, se cancela solo y las unidades vuelven a estar disponibles.
+
+## Contabilidad y nómina (05-contabilidad-y-nomina.sql)
+- Correr `supabase/05-contabilidad-y-nomina.sql` en el SQL Editor (una vez; se puede repetir). Contabiliza también los pedidos ya pagados.
+- **Facturación:** ventas de mostrador (tienda, lavado con IVA 19 %, café con impoconsumo 8 %) con su asiento. Los pedidos online aparecen solos al marcarlos **Pagado** (precios con IVA incluido) e incluyen el costo de la mercancía. Si se cancelan después, se reversan.
+- **Nómina:** empleados, liquidación mensual (extras, recargo dominical 90 %, jornada 42 h, auxilio, salud, pensión, aportes, provisiones), desprendible y asiento.
+- **Contabilidad:** libro diario, balance de prueba, estado de resultados (mes o acumulado del año), asientos manuales y datos de la empresa.
+- La factura y la nómina **legales** se emiten en la DIAN (Solución Gratuita). Luego se pega el CUFE o el CUNE en el panel.
+- Supuestos a validar con el contador: cuentas PUC, exoneración art. 114-1 (S.A.S.), régimen ordinario o Simple. No calcula retención en la fuente de salarios.
 
 ## Qué hace el panel (admin.html)
 - **Resumen:** unidades, valor del inventario a costo y a venta, ventas del mes, stock bajo, pedidos por atender.

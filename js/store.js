@@ -232,6 +232,8 @@ const Inventario = (() => {
     guardarProducto,
     registrarMovimiento,
     cambiarEstadoPedido,
-    exportarTodo
+    exportarTodo,
+    // contabilidad y nómina (js/contable.js)
+    rpc
   };
 })();
