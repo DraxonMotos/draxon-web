@@ -13,4 +13,4 @@
    contraseña de la base de datos.
    ====================================================== */
 const SUPABASE_URL = "https://bgubyqvbroecvgfwjpww.supabase.co";
-const SUPABASE_KEY = "PEGA-AQUI-TU-CLAVE-PUBLISHABLE";
+const SUPABASE_KEY = "sb_publishable_FN2VjYMBM049VL-H6CvMLQ_x9jw5RNT";
