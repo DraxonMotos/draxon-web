@@ -38,6 +38,14 @@ function aviso(contenedor, mensaje, tipo = "success") {
   contenedor._t = setTimeout(() => (contenedor.innerHTML = ""), 4000);
 }
 
+function claseEstado(estado) {
+  return "status-" + estado.toLowerCase().replace(/ /g, "-");
+}
+
+function nombreMedio(id) {
+  return obtenerMedioPago(id).nombre;
+}
+
 function estadoStock(p) {
   if (p.activo === false) return { clase: "muted", texto: "Oculto" };
   if (p.stock === 0) return { clase: "out", texto: "Agotado" };
@@ -142,19 +150,30 @@ function mostrarResumen() {
   const unidades = activos.reduce((t, p) => t + p.stock, 0);
   const valorCosto = activos.reduce((t, p) => t + p.stock * (p.costo || 0), 0);
   const valorVenta = activos.reduce((t, p) => t + p.stock * p.precio, 0);
-  const pendientes = pedidos.filter(p => ["Recibido", "Pagado"].includes(p.estado));
+  const porCobrar = pedidos.filter(p => p.estado === "Pendiente de pago");
+  const totalPorCobrar = porCobrar.reduce((t, p) => t + p.total, 0);
+  const porDespachar = pedidos.filter(p => ["Recibido", "Pagado"].includes(p.estado));
+  const pendientes = porCobrar.concat(porDespachar);
+  const apartadas = activos.reduce((t, p) => t + (p.reservado || 0), 0);
+
+  // Ventas del mes: solo pedidos pagados (por fecha de pago)
+  const hoy = new Date();
   const ventasMes = pedidos
-    .filter(p => p.estado !== "Cancelado" && new Date(p.fecha).getMonth() === new Date().getMonth()
-      && new Date(p.fecha).getFullYear() === new Date().getFullYear())
+    .filter(p => ["Recibido", "Pagado", "Enviado", "Entregado"].includes(p.estado))
+    .filter(p => {
+      const f = new Date(p.pagadoEn || p.fecha);
+      return f.getMonth() === hoy.getMonth() && f.getFullYear() === hoy.getFullYear();
+    })
     .reduce((t, p) => t + p.total, 0);
 
   const kpis = [
     ["Productos activos", activos.length],
-    ["Unidades en stock", unidades],
+    ["Unidades en stock", apartadas ? `${unidades} <small>(${apartadas} apartadas)</small>` : unidades],
     ["Inventario a costo", precio(valorCosto)],
     ["Inventario a precio de venta", precio(valorVenta)],
-    ["Pedidos por atender", pendientes.length],
-    ["Ventas del mes", precio(ventasMes)]
+    ["Por cobrar", `${precio(totalPorCobrar)} <small>(${porCobrar.length})</small>`],
+    ["Por despachar", porDespachar.length],
+    ["Ventas pagadas del mes", precio(ventasMes)]
   ];
 
   $("kpi-grid").innerHTML = kpis.map(([titulo, valor]) => `
@@ -185,9 +204,11 @@ function mostrarResumen() {
         <div class="admin-list-row">
           <div>
             <strong>${esc(p.numero)}</strong>
-            <span>${esc(p.cliente.nombre)} · ${fechaCorta(p.fecha)}</span>
+            <span>${esc(p.cliente.nombre)} · ${precio(p.total)} · ${
+              p.estado === "Pendiente de pago" && p.venceEn ? "vence " + fechaCorta(p.venceEn) : fechaCorta(p.fecha)
+            }</span>
           </div>
-          <span class="badge status-${p.estado.toLowerCase()}">${p.estado}</span>
+          <span class="badge ${claseEstado(p.estado)}">${p.estado}</span>
         </div>
       `).join("")
     : `<p class="admin-empty">No hay pedidos pendientes.</p>`;
@@ -223,7 +244,9 @@ function mostrarTablaProductos() {
             <td class="num">${precio(p.precio)}</td>
             <td class="num">${p.costo ? precio(p.costo) : "—"}</td>
             <td class="num">${margen}</td>
-            <td class="num"><strong>${p.stock}</strong></td>
+            <td class="num"><strong>${p.stock}</strong>${
+              p.reservado ? `<br><span class="muted small">${p.reservado} apartadas</span>` : ""
+            }</td>
             <td><span class="badge ${estado.clase}">${estado.texto}</span></td>
             <td class="actions">
               <button class="admin-mini" data-edit="${p.id}">Editar</button>
@@ -443,7 +466,7 @@ function mostrarPedidos() {
             <span>${fechaCorta(p.fecha)}</span>
             <span>${esc(p.cliente.nombre)}</span>
             <span class="num"><strong>${precio(p.total)}</strong></span>
-            <span class="badge status-${p.estado.toLowerCase()}">${p.estado}</span>
+            <span class="badge ${claseEstado(p.estado)}">${p.estado}</span>
           </summary>
 
           <div class="order-admin-body">
@@ -464,13 +487,22 @@ function mostrarPedidos() {
               `).join("")}
             </div>
             <div>
-              <h4>Estado</h4>
+              <h4>Pago</h4>
+              <p>${esc(nombreMedio(p.metodoPago))}</p>
+              ${p.pagadoEn ? `<p class="muted">Pagado ${fechaCorta(p.pagadoEn)}${p.referenciaPago ? " · Ref: " + esc(p.referenciaPago) : ""}</p>` : ""}
+              ${p.estado === "Pendiente de pago" && p.venceEn ? `<p class="muted">Apartado hasta ${fechaCorta(p.venceEn)}</p>` : ""}
+
+              <h4 class="mt">Estado</h4>
               ${p.estado === "Cancelado"
-                ? `<p class="muted">Pedido cancelado. El stock ya se devolvió al inventario.</p>`
-                : `<select class="order-status-select" data-order="${esc(p.numero)}">
-                     ${ESTADOS_PEDIDO.map(e => `<option ${e === p.estado ? "selected" : ""}>${e}</option>`).join("")}
+                ? `<p class="muted">Pedido cancelado. Las unidades ya están disponibles otra vez.</p>`
+                : `<select class="order-status-select" data-order="${esc(p.numero)}" data-actual="${esc(p.estado)}">
+                     <option selected disabled>${p.estado}</option>
+                     ${ESTADOS_ADMIN.filter(e => e !== p.estado)
+                       .map(e => `<option value="${e}">${e === "Pagado" ? "Pagado (confirmar pago)" : e}</option>`).join("")}
                    </select>
-                   <p class="admin-hint">Si lo cancelas, las unidades vuelven al inventario.</p>`}
+                   <p class="admin-hint">${p.estado === "Pendiente de pago"
+                     ? "Revisa el comprobante antes de marcar Pagado: ahí sale la mercancía del inventario."
+                     : "Si lo cancelas, las unidades vuelven al inventario."}</p>`}
               <div class="order-history">
                 ${(p.historial || []).map(h => `<span>${h.estado} · ${fechaCorta(h.fecha)}</span>`).join("")}
               </div>
@@ -490,16 +522,31 @@ function iniciarPedidos() {
     if (!select) return;
 
     const numero = select.dataset.order;
+    const actual = select.dataset.actual;
     const nuevo = select.value;
+    let referencia = "";
 
     if (nuevo === "Cancelado" &&
-        !confirm(`¿Cancelar ${numero}? Las unidades vuelven al inventario y no se puede deshacer.`)) {
+        !confirm(`¿Cancelar ${numero}? Las unidades quedan disponibles otra vez y no se puede deshacer.`)) {
       mostrarPedidos();
       return;
     }
 
+    if (actual === "Pendiente de pago" && nuevo !== "Cancelado") {
+      const respuesta = prompt(
+        `¿Confirmas que recibiste el pago de ${numero}?\n` +
+        `Escribe la referencia del comprobante (opcional) y pulsa Aceptar.`,
+        ""
+      );
+      if (respuesta === null) {
+        mostrarPedidos();
+        return;
+      }
+      referencia = respuesta;
+    }
+
     select.disabled = true;
-    const resultado = await Inventario.cambiarEstadoPedido(numero, nuevo);
+    const resultado = await Inventario.cambiarEstadoPedido(numero, nuevo, referencia);
     if (!resultado.ok) alert(resultado.error);
     await refrescarTodo(true);
   });

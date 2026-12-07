@@ -18,7 +18,8 @@ DRAXON PAGINA WEB/
 └── supabase/                  ← scripts para pegar en Supabase
     ├── 01-crear-base-de-datos.sql
     ├── 02-productos-iniciales.sql
-    └── 03-agregar-administrador.sql
+    ├── 03-agregar-administrador.sql
+    └── 04-pagos-y-stock-apartado.sql
 ```
 
 `js/product.js` ya no se usa: los productos ahora están en la base de datos. Bórralo de tu carpeta.
@@ -48,6 +49,11 @@ Otra **New query**, pega `supabase/02-productos-iniciales.sql` → **Run**.
 
 **6. Probar**
 Abre `index.html` con Live Server. Deben aparecer los 6 productos. Entra a `admin.html` (pie de página → Administración) con tu correo y contraseña.
+
+## Pagos y stock apartado (04-pagos-y-stock-apartado.sql)
+- Correr `supabase/04-pagos-y-stock-apartado.sql` en el SQL Editor (una vez; se puede repetir sin problema).
+- Llenar los datos de cobro en `js/config.js` → `PAGOS` (número de Nequi, Daviplata, llave Bre-B, cuenta bancaria y titular). Si un medio queda vacío, al cliente se le dice que le mandamos los datos por WhatsApp; con `activo: false` se oculta.
+- Flujo: el cliente confirma → pedido **Pendiente de pago** y unidades **apartadas** 24 horas → envía comprobante por WhatsApp → en el panel lo marcas **Pagado** (pide la referencia del comprobante) y ahí sale del inventario. Si no paga en 24 horas, se cancela solo y las unidades vuelven a estar disponibles.
 
 ## Qué hace el panel (admin.html)
 - **Resumen:** unidades, valor del inventario a costo y a venta, ventas del mes, stock bajo, pedidos por atender.

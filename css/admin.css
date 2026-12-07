@@ -344,3 +344,10 @@
 /* Mientras se cargan datos de Supabase */
 .admin-loading { cursor: progress; }
 .admin-loading .admin-main { opacity: 0.6; pointer-events: none; transition: opacity 0.2s; }
+
+/* Pagos */
+.badge.status-pendiente-de-pago { background: rgba(255, 181, 71, 0.14); color: var(--naranja); }
+.kpi small { font-size: 13px; font-weight: 700; color: var(--texto-suave); }
+.small { font-size: 11px; }
+.order-admin-body h4.mt { margin-top: 18px; }
+.order-status-select { width: 100%; }

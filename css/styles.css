@@ -1096,6 +1096,84 @@ button, input, select, textarea { font-family: inherit; }
 
 .order-loading { color: var(--texto-suave); font-size: 14px; }
 
+/* =========================
+   MEDIOS DE PAGO
+   ========================= */
+.checkout-subtitle { margin-top: 30px; font-size: 20px; }
+
+.checkout-pay-note { margin: 8px 0 16px; color: var(--texto-suave); font-size: 13px; line-height: 1.6; }
+
+.payment-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.payment-option {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 10px;
+  padding: 14px 16px;
+  background: var(--input);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.payment-option:hover { border-color: rgba(22, 140, 255, 0.5); }
+.payment-option:has(input:checked) { border-color: var(--azul); background: rgba(22, 140, 255, 0.08); }
+.payment-option input { grid-row: span 2; width: 18px; height: 18px; accent-color: var(--azul); }
+.payment-name { font-size: 14px; font-weight: 800; }
+.payment-fee { color: var(--texto-suave); font-size: 11px; }
+
+.pay-box {
+  margin: 18px 0;
+  padding: 20px;
+  background: rgba(22, 140, 255, 0.06);
+  border: 1px solid rgba(22, 140, 255, 0.35);
+  border-radius: 12px;
+}
+
+.pay-box h3 { font-size: 17px; margin-bottom: 14px; color: white; }
+
+.pay-data { display: grid; gap: 8px; }
+
+.pay-data div {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 9px 12px;
+  background: var(--input);
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.pay-data span { color: var(--texto-suave); }
+.pay-data strong { text-align: right; word-break: break-word; }
+
+.pay-help { margin-top: 12px; color: #c4d0df; font-size: 13px; line-height: 1.6; }
+
+.pay-deadline {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: rgba(255, 181, 71, 0.08);
+  border-left: 3px solid var(--naranja);
+  border-radius: 6px;
+  color: #ffd79a;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.order-status.status-pendiente-de-pago { background: rgba(255, 181, 71, 0.14); color: var(--naranja); }
+.order-status.status-cancelado { background: rgba(255, 114, 114, 0.14); color: var(--rojo); }
+.order-status.status-entregado { background: rgba(71, 217, 139, 0.12); color: var(--verde); }
+
+@media (max-width: 600px) {
+  .payment-options { grid-template-columns: 1fr; }
+}
+
 /* ======================================================
    RESPONSIVE — siempre al final del archivo.
    Si agregas estilos nuevos, pégalos ARRIBA de esta línea.

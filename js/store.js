@@ -7,7 +7,18 @@
    directamente con la base de datos.
    ====================================================== */
 
-const ESTADOS_PEDIDO = ["Recibido", "Pagado", "Enviado", "Entregado", "Cancelado"];
+/* Estados de un pedido. "Pendiente de pago" aparta el stock;
+   "Pagado" lo descuenta. "Recibido" es de pedidos antiguos. */
+const ESTADOS_PEDIDO = ["Pendiente de pago", "Recibido", "Pagado", "Enviado", "Entregado", "Cancelado"];
+
+/* Estados que el administrador puede elegir a mano */
+const ESTADOS_ADMIN = ["Pagado", "Enviado", "Entregado", "Cancelado"];
+
+/* Busca los datos de un medio de pago (js/config.js) */
+function obtenerMedioPago(id) {
+  const lista = typeof PAGOS !== "undefined" ? PAGOS : [];
+  return lista.find(m => m.id === id) || { id, nombre: id, numero: "", titular: "", instrucciones: "" };
+}
 
 /* Productos visibles en la tienda (se llenan con Inventario.cargar()) */
 let productos = [];
@@ -53,6 +64,7 @@ const Inventario = (() => {
       imagen: p.imagen,
       descripcion: p.descripcion,
       stock: p.stock,
+      reservado: p.reservado ?? 0,
       stockMinimo: p.stock_minimo ?? 0,
       destacado: p.destacado,
       activo: p.activo ?? true
@@ -92,10 +104,11 @@ const Inventario = (() => {
 
   /* Crea el pedido. La base de datos valida stock y precios
      y descuenta el inventario en una sola operación. */
-  async function crearPedido({ cliente, items }) {
+  async function crearPedido({ cliente, items, metodoPago }) {
     return await rpc("crear_pedido", {
       p_cliente: cliente,
-      p_items: items.map(i => ({ id: i.id, nombre: i.nombre, cantidad: i.cantidad }))
+      p_items: items.map(i => ({ id: i.id, nombre: i.nombre, cantidad: i.cantidad })),
+      p_metodo_pago: metodoPago
     }); // { ok, pedido } o { ok: false, errores }
   }
 
@@ -176,9 +189,13 @@ const Inventario = (() => {
     }
   }
 
-  async function cambiarEstadoPedido(numero, estado) {
+  async function cambiarEstadoPedido(numero, estado, referenciaPago = "") {
     try {
-      const pedido = await rpc("admin_cambiar_estado_pedido", { p_numero: numero, p_estado: estado });
+      const pedido = await rpc("admin_cambiar_estado_pedido", {
+        p_numero: numero,
+        p_estado: estado,
+        p_referencia_pago: referenciaPago
+      });
       return { ok: true, pedido };
     } catch (e) {
       return { ok: false, error: e.message };

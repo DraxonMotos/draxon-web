@@ -14,3 +14,46 @@
    ====================================================== */
 const SUPABASE_URL = "https://bgubyqvbroecvgfwjpww.supabase.co";
 const SUPABASE_KEY = "sb_publishable_FN2VjYMBM049VL-H6CvMLQ_x9jw5RNT";
+
+/* ======================================================
+   MEDIOS DE PAGO (transferencia con confirmación manual)
+
+   Llena "numero" y "titular" de cada medio. Si un medio
+   queda con numero vacío, al cliente le decimos que le
+   enviamos los datos por WhatsApp.
+   Para ocultar un medio, pon activo: false.
+   ====================================================== */
+const PAGOS = [
+  {
+    id: "nequi",
+    nombre: "Nequi",
+    activo: true,
+    numero: "",          // ej: "314 254 9000"
+    titular: "",         // ej: "Juan Sandoval"
+    instrucciones: "Envía el valor exacto desde tu app Nequi al número indicado."
+  },
+  {
+    id: "daviplata",
+    nombre: "Daviplata",
+    activo: true,
+    numero: "",
+    titular: "",
+    instrucciones: "Envía el valor exacto desde tu app Daviplata al número indicado."
+  },
+  {
+    id: "breb",
+    nombre: "Bre-B (llave)",
+    activo: true,
+    numero: "",          // la llave Bre-B: celular, correo, cédula o alfanumérica
+    titular: "",
+    instrucciones: "Desde la app de tu banco, elige transferir con llave Bre-B y usa la llave indicada."
+  },
+  {
+    id: "transferencia",
+    nombre: "Transferencia bancaria",
+    activo: true,
+    numero: "",          // ej: "Bancolombia ahorros 123-456789-00"
+    titular: "",
+    instrucciones: "Transfiere el valor exacto a la cuenta indicada."
+  }
+];

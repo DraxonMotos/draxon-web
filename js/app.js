@@ -550,9 +550,77 @@ function mostrarCheckout() {
    Genera número DRX, guarda el pedido,
    vacía el carrito y ofrece enviarlo por WhatsApp.
    ====================================== */
+/* ======================================
+   MEDIOS DE PAGO
+   ====================================== */
+function mediosDePagoActivos() {
+  return (typeof PAGOS !== "undefined" ? PAGOS : []).filter(m => m.activo !== false);
+}
+
+function mostrarOpcionesDePago() {
+  const contenedor = document.getElementById("payment-options");
+  if (!contenedor) return;
+
+  contenedor.innerHTML = mediosDePagoActivos().map((m, i) => `
+    <label class="payment-option">
+      <input type="radio" name="metodoPago" value="${escaparHTML(m.id)}" ${i === 0 ? "checked" : ""} required>
+      <span class="payment-name">${escaparHTML(m.nombre)}</span>
+      <span class="payment-fee">Sin costo adicional</span>
+    </label>
+  `).join("");
+}
+
+function fechaLimite(iso) {
+  return new Date(iso).toLocaleString("es-CO", {
+    weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit"
+  });
+}
+
+/* Caja con los datos para pagar un pedido pendiente */
+function htmlInstruccionesPago(pedido) {
+  const medio = obtenerMedioPago(pedido.metodoPago);
+  const textoComprobante =
+    `Hola Draxon Motos 👋\n\nYa pagué el pedido *${pedido.numero}* ` +
+    `por ${formatearPrecio(pedido.total)} con ${medio.nombre}. Adjunto el comprobante.`;
+
+  const datosCuenta = medio.numero
+    ? `
+      <div class="pay-data">
+        <div><span>Medio</span><strong>${escaparHTML(medio.nombre)}</strong></div>
+        <div><span>${medio.id === "breb" ? "Llave" : "Número / cuenta"}</span><strong>${escaparHTML(medio.numero)}</strong></div>
+        ${medio.titular ? `<div><span>A nombre de</span><strong>${escaparHTML(medio.titular)}</strong></div>` : ""}
+        <div><span>Valor exacto</span><strong>${formatearPrecio(pedido.total)}</strong></div>
+        <div><span>Referencia</span><strong>${escaparHTML(pedido.numero)}</strong></div>
+      </div>
+      <p class="pay-help">${escaparHTML(medio.instrucciones || "")}</p>
+    `
+    : `
+      <p class="pay-help">
+        Te enviamos por WhatsApp los datos de ${escaparHTML(medio.nombre)} para pagar
+        <strong>${formatearPrecio(pedido.total)}</strong>. Escríbenos con el botón de abajo.
+      </p>
+    `;
+
+  return `
+    <div class="pay-box">
+      <h3>Paga para completar tu pedido</h3>
+      ${datosCuenta}
+      ${pedido.venceEn
+        ? `<p class="pay-deadline">⏱ Te apartamos los productos hasta el <strong>${fechaLimite(pedido.venceEn)}</strong>;
+           si no recibimos el pago, el pedido se cancela solo.</p>`
+        : ""}
+      <a href="${enlaceWhatsApp(textoComprobante)}" target="_blank" rel="noopener" class="btn btn-whatsapp">
+        Enviar comprobante por WhatsApp
+      </a>
+    </div>
+  `;
+}
+
 function iniciarCheckout() {
   const formulario = document.getElementById("checkout-form");
   if (!formulario) return;
+
+  mostrarOpcionesDePago();
 
   formulario.addEventListener("submit", async evento => {
     evento.preventDefault();
@@ -576,13 +644,22 @@ function iniciarCheckout() {
       notas: (datos.get("notas") || "").trim()
     };
 
-    /* ---------- CREAR PEDIDO Y DESCONTAR INVENTARIO ---------- */
+    if (!datos.get("metodoPago")) {
+      mensaje.innerHTML = `<div class="draxon-alert draxon-alert-warning">Elige un medio de pago.</div>`;
+      return;
+    }
+
+    /* ---------- CREAR PEDIDO Y APARTAR INVENTARIO ---------- */
     boton.disabled = true;
     boton.textContent = "Confirmando...";
 
     let resultadoPedido;
     try {
-      resultadoPedido = await Inventario.crearPedido({ cliente, items: carrito });
+      resultadoPedido = await Inventario.crearPedido({
+        cliente,
+        items: carrito,
+        metodoPago: datos.get("metodoPago")
+      });
     } catch (error) {
       resultadoPedido = { ok: false, errores: ["No pudimos conectarnos. Revisa tu internet e intenta de nuevo."] };
     }
@@ -605,17 +682,6 @@ function iniciarCheckout() {
     const numeroPedido = pedido.numero;
     const total = pedido.total;
 
-    /* ---------- MENSAJE DE WHATSAPP ---------- */
-    const lineas = pedido.productos
-      .map(item => `• ${item.cantidad} × ${item.nombre} (${formatearPrecio(item.precio * item.cantidad)})`)
-      .join("\n");
-    const textoWhatsApp =
-      `Hola Draxon Motos 👋\n\nAcabo de hacer el pedido *${numeroPedido}*\n\n` +
-      `${lineas}\n\nTotal productos: ${formatearPrecio(total)}\n\n` +
-      `Nombre: ${cliente.nombre}\nTeléfono: ${cliente.telefono}\n` +
-      `Ciudad: ${cliente.ciudad}\nDirección: ${cliente.direccion}` +
-      (cliente.notas ? `\nNotas: ${cliente.notas}` : "");
-
     /* ---------- LIMPIAR CARRITO ---------- */
     localStorage.removeItem(CLAVE_CARRITO);
     actualizarContadorCarrito();
@@ -624,19 +690,19 @@ function iniciarCheckout() {
     formulario.reset();
     formulario.querySelector(".checkout-submit").disabled = true;
 
+    mostrarOpcionesDePago();
+
     mensaje.innerHTML = `
       <div class="checkout-success">
-        <strong>¡Pedido recibido!</strong>
-        <p>Gracias ${escaparHTML(cliente.nombre)}.</p>
-        <p>Número de pedido: <strong>${numeroPedido}</strong></p>
-        <p>Guárdalo para consultar tu pedido. Para coordinar pago y envío, envíanos el pedido por WhatsApp:</p>
-        <a href="${enlaceWhatsApp(textoWhatsApp)}" target="_blank" rel="noopener" class="btn btn-whatsapp">
-          Enviar pedido por WhatsApp
-        </a>
+        <strong>¡Pedido creado, falta el pago!</strong>
+        <p>Gracias ${escaparHTML(cliente.nombre)}. Tu número de pedido es <strong>${numeroPedido}</strong>
+        por <strong>${formatearPrecio(total)}</strong>.</p>
+        ${htmlInstruccionesPago(pedido)}
         <p>Para consultarlo después necesitas este número y tu teléfono.</p>
         <a href="consulta-pedido.html?pedido=${numeroPedido}" class="checkout-track">Consultar mi pedido →</a>
       </div>
     `;
+    mensaje.scrollIntoView({ behavior: "smooth", block: "start" });
   });
 }
 
@@ -697,8 +763,14 @@ function iniciarConsultaPedido() {
             <h3>${escaparHTML(pedido.numero)}</h3>
             <p>${fecha}</p>
           </div>
-          <span class="order-status">${escaparHTML(pedido.estado)}</span>
+          <span class="order-status status-${escaparHTML(pedido.estado.toLowerCase().replace(/ /g, "-"))}">${escaparHTML(pedido.estado)}</span>
         </div>
+
+        ${pedido.estado === "Pendiente de pago" ? htmlInstruccionesPago(pedido) : ""}
+        ${pedido.estado === "Cancelado" && (pedido.historial || []).some(h => h.nota === "Venció sin pago")
+          ? `<p class="pay-help">Este pedido se canceló porque no recibimos el pago a tiempo.
+             Si ya pagaste, escríbenos por WhatsApp.</p>`
+          : ""}
 
         <div class="order-grid">
           <div>
