@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Draxon Motos - Tienda de accesorios para motociclistas">
+  <title>Draxon Motos | Activa tu instinto</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <!-- ========================= HEADER ========================= -->
+  <header class="header">
+    <div class="container navbar">
+      <a href="index.html" class="logo">
+        <img src="img/logo-draxon.png" alt="Draxon Motos">
+      </a>
+
+      <nav class="nav-menu" id="nav-menu">
+        <a href="index.html" class="active">Inicio</a>
+        <a href="productos.html">Tienda</a>
+        <a href="index.html#categorias">Categorías</a>
+        <a href="consulta-pedido.html">Mi pedido</a>
+        <a href="contacto.html">Contacto</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="carrito.html" class="cart-button" aria-label="Ver carrito">
+          <span class="cart-icon">🛒</span>
+          <span class="cart-count">0</span>
+        </a>
+        <button class="menu-toggle" aria-label="Abrir menú" aria-controls="nav-menu" aria-expanded="false">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-overlay"></div>
+      <div class="container hero-content">
+        <div class="hero-text">
+          <p class="hero-label">DRAXON MOTOS</p>
+          <h1>ACTIVA TU <span>INSTINTO</span></h1>
+          <p class="hero-description">
+            Accesorios para motociclistas que buscan estilo, protección y
+            funcionalidad en cada ruta. Para motos de cualquier cilindraje.
+          </p>
+          <div class="hero-buttons">
+            <a href="productos.html" class="btn btn-primary">Comprar ahora</a>
+            <a href="#productos" class="btn btn-secondary">Ver destacados</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BENEFICIOS -->
+    <section class="benefits">
+      <div class="container benefits-grid">
+        <div class="benefit">
+          <span class="benefit-icon">🛣️</span>
+          <div>
+            <h3>Accesorios para tu ruta</h3>
+            <p>Productos para diferentes estilos de motociclista.</p>
+          </div>
+        </div>
+        <div class="benefit">
+          <span class="benefit-icon">📦</span>
+          <div>
+            <h3>Envíos</h3>
+            <p>Consulta cobertura y tiempos de entrega.</p>
+          </div>
+        </div>
+        <div class="benefit">
+          <span class="benefit-icon">💬</span>
+          <div>
+            <h3>Atención directa</h3>
+            <p>Te ayudamos antes y después de tu compra.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CATEGORÍAS -->
+    <section class="categories" id="categorias">
+      <div class="container">
+        <div class="section-header">
+          <p class="section-label">ENCUENTRA LO QUE NECESITAS</p>
+          <h2>Compra por categoría</h2>
+          <p class="section-description">
+            Encuentra accesorios según lo que necesitas para tu moto y para cada ruta.
+          </p>
+        </div>
+        <div class="category-grid">
+          <a href="productos.html?categoria=Guantes" class="category-card">
+            <span class="category-icon">🧤</span>
+            <h3>Guantes</h3>
+            <p>Protección y comodidad.</p>
+          </a>
+          <a href="productos.html?categoria=Seguridad" class="category-card">
+            <span class="category-icon">🔒</span>
+            <h3>Seguridad</h3>
+            <p>Protege tu motocicleta.</p>
+          </a>
+          <a href="productos.html?categoria=Impermeables" class="category-card">
+            <span class="category-icon">🌧️</span>
+            <h3>Impermeables</h3>
+            <p>Prepárate para la lluvia.</p>
+          </a>
+          <a href="productos.html?categoria=Accesorios" class="category-card">
+            <span class="category-icon">🏍️</span>
+            <h3>Accesorios</h3>
+            <p>Complementa cada recorrido.</p>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRODUCTOS DESTACADOS (se llenan desde js/product.js) -->
+    <section class="products" id="productos">
+      <div class="container">
+        <div class="products-header">
+          <div>
+            <p class="section-label">SELECCIÓN DRAXON</p>
+            <h2>Productos destacados</h2>
+          </div>
+          <a href="productos.html" class="view-all">Ver todos →</a>
+        </div>
+        <div class="products-grid" id="featured-products"></div>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="cta">
+      <div class="container cta-content">
+        <div>
+          <p class="section-label">DRAXON MOTOS</p>
+          <h2>Tu moto. Tu estilo. Tu ruta.</h2>
+          <p>Descubre accesorios para acompañarte en cada kilómetro.</p>
+        </div>
+        <a href="productos.html" class="btn btn-primary">Explorar tienda</a>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================= FOOTER ========================= -->
+  <footer class="footer">
+    <div class="container footer-content">
+      <div class="footer-brand">
+        <img src="img/logo-draxon.png" alt="Draxon Motos">
+        <p>Activa tu instinto.</p>
+        <div class="footer-social">
+          <!-- Reemplaza los # por los enlaces reales cuando creemos las cuentas -->
+          <a href="#" aria-label="Instagram">Instagram</a>
+          <a href="#" aria-label="Facebook">Facebook</a>
+          <a href="#" aria-label="TikTok">TikTok</a>
+        </div>
+      </div>
+
+      <div class="footer-column">
+        <h4>Tienda</h4>
+        <a href="productos.html">Productos</a>
+        <a href="index.html#categorias">Categorías</a>
+        <a href="carrito.html">Carrito</a>
+        <a href="consulta-pedido.html">Consultar pedido</a>
+      </div>
+
+      <div class="footer-column">
+        <h4>Draxon</h4>
+        <a href="contacto.html">Contacto</a>
+        <a href="#">Envíos</a>
+        <a href="#">Cambios y garantías</a>
+        <a href="admin.html" class="footer-admin">Administración</a>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <div class="container">© 2026 Draxon Motos · Activa tu instinto</div>
+    </div>
+  </footer>
+
+  <!-- BOTÓN FLOTANTE DE WHATSAPP -->
+  <a href="#" class="whatsapp-float" data-whatsapp="Hola Draxon Motos 👋, quiero información." aria-label="Escríbenos por WhatsApp">💬</a>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

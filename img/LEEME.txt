@@ -1,0 +1,12 @@
+Coloca aquí las imágenes con estos nombres EXACTOS (respeta mayúsculas):
+
+logo-draxon.png      Logo (PNG, ideal fondo transparente)
+banner-draxon.jpg    Banner del inicio (horizontal, ~1920 x 900 px, sin texto)
+Guantes.png
+Candado.png
+Impermeable.png
+Balaclava.png
+Pulpo.png
+Reflectivo.png       (Chaqueta reflectiva)
+
+Si una foto de producto falta, la tarjeta muestra "DRAXON" en su lugar.

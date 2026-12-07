@@ -1,0 +1,581 @@
+/* ======================================================
+   DRAXON MOTOS - admin.js
+   Panel de inventario y pedidos.
+   ====================================================== */
+
+/* El acceso usa los usuarios de Supabase (Authentication → Users).
+   Solo entran los correos agregados con 03-agregar-administrador.sql */
+
+/* ======================================
+   UTILIDADES
+   ====================================== */
+const $ = id => document.getElementById(id);
+
+function precio(valor) {
+  return new Intl.NumberFormat("es-CO", {
+    style: "currency",
+    currency: "COP",
+    minimumFractionDigits: 0
+  }).format(valor || 0);
+}
+
+function esc(texto) {
+  return String(texto ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function fechaCorta(iso) {
+  return new Date(iso).toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short" });
+}
+
+function aviso(contenedor, mensaje, tipo = "success") {
+  contenedor.innerHTML = `<div class="draxon-alert draxon-alert-${tipo}">${mensaje}</div>`;
+  clearTimeout(contenedor._t);
+  contenedor._t = setTimeout(() => (contenedor.innerHTML = ""), 4000);
+}
+
+function estadoStock(p) {
+  if (p.activo === false) return { clase: "muted", texto: "Oculto" };
+  if (p.stock === 0) return { clase: "out", texto: "Agotado" };
+  if (p.stock <= p.stockMinimo) return { clase: "low", texto: "Stock bajo" };
+  return { clase: "in", texto: "OK" };
+}
+
+/* ======================================
+   ACCESO (correo y contraseña)
+   ====================================== */
+async function iniciarAcceso() {
+  const mostrarPanel = async () => {
+    $("admin-login").hidden = true;
+    $("admin-app").hidden = false;
+    await refrescarTodo(true);
+  };
+
+  if (!Inventario.configurado) {
+    aviso($("admin-login-error"), "Falta configurar Supabase en js/config.js.", "warning");
+    return;
+  }
+
+  if (await Inventario.haySesion() && await Inventario.esAdmin()) {
+    await mostrarPanel();
+  }
+
+  $("admin-login-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const boton = $("admin-login-button");
+    boton.disabled = true;
+    boton.textContent = "Entrando...";
+    try {
+      const esAdmin = await Inventario.iniciarSesion($("admin-email").value.trim(), $("admin-password").value);
+      if (!esAdmin) {
+        await Inventario.cerrarSesion();
+        aviso($("admin-login-error"), "Este usuario no tiene permiso de administrador.", "warning");
+      } else {
+        $("admin-password").value = "";
+        await mostrarPanel();
+      }
+    } catch (error) {
+      aviso($("admin-login-error"), esc(error.message), "warning");
+    }
+    boton.disabled = false;
+    boton.textContent = "Entrar";
+  });
+
+  $("admin-logout").addEventListener("click", async () => {
+    await Inventario.cerrarSesion();
+    location.reload();
+  });
+
+  $("admin-refresh").addEventListener("click", () => refrescarTodo(true));
+}
+
+/* ======================================
+   PESTAÑAS
+   ====================================== */
+function iniciarPestanas() {
+  document.querySelectorAll(".admin-tab").forEach(tab => {
+    tab.addEventListener("click", () => abrirPestana(tab.dataset.tab));
+  });
+}
+
+function abrirPestana(nombre) {
+  document.querySelectorAll(".admin-tab").forEach(t =>
+    t.classList.toggle("active", t.dataset.tab === nombre)
+  );
+  document.querySelectorAll(".admin-panel").forEach(p =>
+    p.classList.toggle("active", p.id === `tab-${nombre}`)
+  );
+  refrescarTodo();
+}
+
+/* Con recargar = true vuelve a traer los datos de Supabase */
+async function refrescarTodo(recargar = false) {
+  if (recargar) {
+    try {
+      document.body.classList.add("admin-loading");
+      await Inventario.adminCargar();
+    } catch (error) {
+      alert("No pudimos cargar los datos: " + error.message);
+    } finally {
+      document.body.classList.remove("admin-loading");
+    }
+  }
+  mostrarResumen();
+  mostrarTablaProductos();
+  llenarSelectsProductos();
+  mostrarMovimientos();
+  mostrarPedidos();
+}
+
+/* ======================================
+   RESUMEN
+   ====================================== */
+function mostrarResumen() {
+  const todos = Inventario.obtenerProductos();
+  const activos = todos.filter(p => p.activo !== false);
+  const pedidos = Inventario.obtenerPedidos();
+
+  const unidades = activos.reduce((t, p) => t + p.stock, 0);
+  const valorCosto = activos.reduce((t, p) => t + p.stock * (p.costo || 0), 0);
+  const valorVenta = activos.reduce((t, p) => t + p.stock * p.precio, 0);
+  const pendientes = pedidos.filter(p => ["Recibido", "Pagado"].includes(p.estado));
+  const ventasMes = pedidos
+    .filter(p => p.estado !== "Cancelado" && new Date(p.fecha).getMonth() === new Date().getMonth()
+      && new Date(p.fecha).getFullYear() === new Date().getFullYear())
+    .reduce((t, p) => t + p.total, 0);
+
+  const kpis = [
+    ["Productos activos", activos.length],
+    ["Unidades en stock", unidades],
+    ["Inventario a costo", precio(valorCosto)],
+    ["Inventario a precio de venta", precio(valorVenta)],
+    ["Pedidos por atender", pendientes.length],
+    ["Ventas del mes", precio(ventasMes)]
+  ];
+
+  $("kpi-grid").innerHTML = kpis.map(([titulo, valor]) => `
+    <div class="kpi">
+      <span>${titulo}</span>
+      <strong>${valor}</strong>
+    </div>
+  `).join("");
+
+  const bajos = activos
+    .filter(p => p.stock <= p.stockMinimo)
+    .sort((a, b) => a.stock - b.stock);
+
+  $("low-stock-list").innerHTML = bajos.length
+    ? bajos.map(p => `
+        <div class="admin-list-row">
+          <div>
+            <strong>${esc(p.nombre)}</strong>
+            <span>${esc(p.sku)} · mínimo ${p.stockMinimo}</span>
+          </div>
+          <span class="badge ${p.stock === 0 ? "out" : "low"}">${p.stock} und</span>
+        </div>
+      `).join("")
+    : `<p class="admin-empty">Todo el inventario está por encima del mínimo. 👌</p>`;
+
+  $("pending-orders-list").innerHTML = pendientes.length
+    ? pendientes.slice().reverse().map(p => `
+        <div class="admin-list-row">
+          <div>
+            <strong>${esc(p.numero)}</strong>
+            <span>${esc(p.cliente.nombre)} · ${fechaCorta(p.fecha)}</span>
+          </div>
+          <span class="badge status-${p.estado.toLowerCase()}">${p.estado}</span>
+        </div>
+      `).join("")
+    : `<p class="admin-empty">No hay pedidos pendientes.</p>`;
+}
+
+/* ======================================
+   PRODUCTOS
+   ====================================== */
+function mostrarTablaProductos() {
+  const texto = $("product-admin-search").value.toLowerCase().trim();
+  const filtro = $("product-admin-filter").value;
+
+  const lista = Inventario.obtenerProductos().filter(p => {
+    const coincide = [p.nombre, p.sku, p.categoria].join(" ").toLowerCase().includes(texto);
+    const activo = p.activo !== false;
+    if (filtro === "bajo") return coincide && activo && p.stock <= p.stockMinimo;
+    if (filtro === "agotado") return coincide && activo && p.stock === 0;
+    if (filtro === "inactivo") return coincide && !activo;
+    return coincide;
+  });
+
+  $("products-table").innerHTML = lista.length
+    ? lista.map(p => {
+        const estado = estadoStock(p);
+        const margen = p.precio > 0 && p.costo > 0
+          ? Math.round(((p.precio - p.costo) / p.precio) * 100) + "%"
+          : "—";
+        return `
+          <tr>
+            <td class="mono">${esc(p.sku)}</td>
+            <td><strong>${esc(p.nombre)}</strong>${p.destacado ? ` <span class="star" title="Destacado">★</span>` : ""}</td>
+            <td>${esc(p.categoria)}</td>
+            <td class="num">${precio(p.precio)}</td>
+            <td class="num">${p.costo ? precio(p.costo) : "—"}</td>
+            <td class="num">${margen}</td>
+            <td class="num"><strong>${p.stock}</strong></td>
+            <td><span class="badge ${estado.clase}">${estado.texto}</span></td>
+            <td class="actions">
+              <button class="admin-mini" data-edit="${p.id}">Editar</button>
+              <button class="admin-mini" data-move="${p.id}">Stock</button>
+            </td>
+          </tr>
+        `;
+      }).join("")
+    : `<tr><td colspan="9" class="admin-empty">No hay productos con ese filtro.</td></tr>`;
+}
+
+function abrirFormularioProducto(producto = null) {
+  const form = $("product-form");
+  form.hidden = false;
+  form.reset();
+
+  $("product-form-title").textContent = producto ? `Editar: ${producto.nombre}` : "Nuevo producto";
+  $("pf-stock-group").hidden = Boolean(producto); // el stock de un producto existente se cambia con movimientos
+
+  $("pf-categorias").innerHTML = [...new Set(Inventario.obtenerProductos().map(p => p.categoria))]
+    .map(c => `<option value="${esc(c)}">`).join("");
+
+  $("pf-id").value = producto ? producto.id : "";
+  $("pf-nombre").value = producto?.nombre ?? "";
+  $("pf-sku").value = producto?.sku ?? "";
+  $("pf-categoria").value = producto?.categoria ?? "";
+  $("pf-imagen").value = producto?.imagen ?? "";
+  $("pf-precio").value = producto?.precio ?? "";
+  $("pf-costo").value = producto?.costo || "";
+  $("pf-minimo").value = producto?.stockMinimo ?? 3;
+  $("pf-stock").value = 0;
+  $("pf-descripcion").value = producto?.descripcion ?? "";
+  $("pf-destacado").checked = Boolean(producto?.destacado);
+  $("pf-activo").checked = producto ? producto.activo !== false : true;
+
+  form.scrollIntoView({ behavior: "smooth", block: "start" });
+  $("pf-nombre").focus();
+}
+
+function iniciarProductos() {
+  $("new-product").addEventListener("click", () => abrirFormularioProducto());
+  $("product-form-cancel").addEventListener("click", () => ($("product-form").hidden = true));
+  $("product-admin-search").addEventListener("input", mostrarTablaProductos);
+  $("product-admin-filter").addEventListener("change", mostrarTablaProductos);
+
+  $("products-table").addEventListener("click", e => {
+    const editar = e.target.closest("[data-edit]");
+    const mover = e.target.closest("[data-move]");
+    if (editar) abrirFormularioProducto(Inventario.obtenerProducto(editar.dataset.edit));
+    if (mover) {
+      abrirPestana("movimientos");
+      $("mf-producto").value = mover.dataset.move;
+      actualizarAyudaMovimiento();
+      $("mf-cantidad").focus();
+    }
+  });
+
+  $("product-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const boton = $("product-form").querySelector("button[type=submit]");
+    boton.disabled = true;
+
+    const resultado = await Inventario.guardarProducto({
+      id: $("pf-id").value ? Number($("pf-id").value) : null,
+      nombre: $("pf-nombre").value,
+      sku: $("pf-sku").value,
+      categoria: $("pf-categoria").value,
+      imagen: $("pf-imagen").value,
+      precio: $("pf-precio").value,
+      costo: $("pf-costo").value,
+      stockMinimo: $("pf-minimo").value,
+      descripcion: $("pf-descripcion").value,
+      destacado: $("pf-destacado").checked,
+      activo: $("pf-activo").checked,
+      stockInicial: $("pf-id").value ? 0 : Math.floor(Number($("pf-stock").value) || 0)
+    });
+    boton.disabled = false;
+
+    if (!resultado.ok) {
+      aviso($("product-form-message"), esc(resultado.error), "warning");
+      return;
+    }
+
+    $("product-form").hidden = true;
+    await refrescarTodo(true);
+    $("product-form-message").innerHTML = "";
+    const fila = document.createElement("div");
+    $("tab-productos").querySelector(".admin-panel-header").after(fila);
+    aviso(fila, `✓ ${esc(resultado.producto.nombre)} guardado.`);
+    setTimeout(() => fila.remove(), 4200);
+  });
+}
+
+/* ======================================
+   MOVIMIENTOS
+   ====================================== */
+function llenarSelectsProductos() {
+  const productos = Inventario.obtenerProductos();
+  const opciones = productos
+    .map(p => `<option value="${p.id}">${esc(p.nombre)} (${esc(p.sku)}) · stock ${p.stock}</option>`)
+    .join("");
+
+  const seleccionado = $("mf-producto").value;
+  $("mf-producto").innerHTML = opciones;
+  if (seleccionado) $("mf-producto").value = seleccionado;
+
+  const filtroActual = $("movement-filter-product").value;
+  $("movement-filter-product").innerHTML =
+    `<option value="todos">Todos los productos</option>` +
+    productos.map(p => `<option value="${p.id}">${esc(p.nombre)}</option>`).join("");
+  if (filtroActual) $("movement-filter-product").value = filtroActual;
+
+  actualizarAyudaMovimiento();
+}
+
+function actualizarAyudaMovimiento() {
+  const producto = Inventario.obtenerProducto($("mf-producto").value);
+  const tipo = $("mf-tipo").value;
+  if (!producto) return;
+
+  $("mf-cantidad-label").textContent = tipo === "ajuste" ? "Stock real contado *" : "Cantidad *";
+  $("mf-hint").textContent =
+    tipo === "ajuste"
+      ? `Stock actual en sistema: ${producto.stock}. Escribe lo que contaste físicamente; la diferencia queda registrada.`
+      : `Stock actual: ${producto.stock} unidades.`;
+}
+
+function mostrarMovimientos() {
+  const filtroProducto = $("movement-filter-product").value || "todos";
+  const filtroTipo = $("movement-filter-type").value;
+
+  const lista = Inventario.obtenerMovimientos()
+    .filter(m => filtroProducto === "todos" || m.productoId === Number(filtroProducto))
+    .filter(m => filtroTipo === "todos" || m.tipo === filtroTipo)
+    .slice()
+    .reverse();
+
+  $("movements-table").innerHTML = lista.length
+    ? lista.map(m => {
+        const signo = m.cantidad > 0 && m.tipo !== "salida" ? "+" : m.tipo === "salida" ? "−" : "";
+        return `
+          <tr>
+            <td>${fechaCorta(m.fecha)}</td>
+            <td><strong>${esc(m.producto)}</strong><br><span class="mono muted">${esc(m.sku)}</span></td>
+            <td><span class="badge mov-${m.tipo}">${m.tipo}</span></td>
+            <td class="num">${signo}${Math.abs(m.cantidad)}</td>
+            <td class="num">${m.stockAntes} → <strong>${m.stockDespues}</strong></td>
+            <td>${esc(m.motivo) || "—"}</td>
+            <td class="mono">${esc(m.referencia) || "—"}</td>
+          </tr>
+        `;
+      }).join("")
+    : `<tr><td colspan="7" class="admin-empty">Sin movimientos.</td></tr>`;
+}
+
+function iniciarMovimientos() {
+  $("mf-producto").addEventListener("change", actualizarAyudaMovimiento);
+  $("mf-tipo").addEventListener("change", actualizarAyudaMovimiento);
+  $("movement-filter-product").addEventListener("change", mostrarMovimientos);
+  $("movement-filter-type").addEventListener("change", mostrarMovimientos);
+
+  $("movement-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const boton = $("movement-form").querySelector("button[type=submit]");
+    boton.disabled = true;
+    const resultado = await Inventario.registrarMovimiento({
+      productoId: Number($("mf-producto").value),
+      tipo: $("mf-tipo").value,
+      cantidad: $("mf-cantidad").value,
+      motivo: $("mf-motivo").value,
+      referencia: $("mf-referencia").value
+    });
+    boton.disabled = false;
+
+    if (!resultado.ok) {
+      aviso($("movement-form-message"), esc(resultado.error), "warning");
+      return;
+    }
+
+    const m = resultado.movimiento;
+    $("mf-cantidad").value = "";
+    $("mf-motivo").value = "";
+    $("mf-referencia").value = "";
+    await refrescarTodo(true);
+    aviso(
+      $("movement-form-message"),
+      `✓ ${esc(m.producto)}: stock ${m.stockAntes} → ${m.stockDespues}.`
+    );
+  });
+}
+
+/* ======================================
+   PEDIDOS
+   ====================================== */
+function mostrarPedidos() {
+  const filtro = $("order-admin-filter");
+  if (!filtro.options.length) {
+    filtro.innerHTML =
+      `<option value="todos">Todos los estados</option>` +
+      ESTADOS_PEDIDO.map(e => `<option value="${e}">${e}</option>`).join("");
+  }
+
+  const texto = $("order-admin-search").value.toLowerCase().trim();
+  const estado = filtro.value;
+
+  const lista = Inventario.obtenerPedidos()
+    .filter(p => estado === "todos" || p.estado === estado)
+    .filter(p => [p.numero, p.cliente.nombre, p.cliente.telefono].join(" ").toLowerCase().includes(texto))
+    .slice()
+    .reverse();
+
+  $("orders-list").innerHTML = lista.length
+    ? lista.map(p => `
+        <details class="order-admin">
+          <summary>
+            <span class="mono"><strong>${esc(p.numero)}</strong></span>
+            <span>${fechaCorta(p.fecha)}</span>
+            <span>${esc(p.cliente.nombre)}</span>
+            <span class="num"><strong>${precio(p.total)}</strong></span>
+            <span class="badge status-${p.estado.toLowerCase()}">${p.estado}</span>
+          </summary>
+
+          <div class="order-admin-body">
+            <div>
+              <h4>Cliente</h4>
+              <p>${esc(p.cliente.nombre)}</p>
+              <p>${esc(p.cliente.telefono)} · ${esc(p.cliente.correo)}</p>
+              <p>${esc(p.cliente.direccion)}, ${esc(p.cliente.ciudad)}</p>
+              ${p.cliente.notas ? `<p class="muted">Notas: ${esc(p.cliente.notas)}</p>` : ""}
+            </div>
+            <div>
+              <h4>Productos</h4>
+              ${p.productos.map(l => `
+                <div class="order-line">
+                  <span>${l.cantidad} × ${esc(l.nombre)}</span>
+                  <strong>${precio(l.precio * l.cantidad)}</strong>
+                </div>
+              `).join("")}
+            </div>
+            <div>
+              <h4>Estado</h4>
+              ${p.estado === "Cancelado"
+                ? `<p class="muted">Pedido cancelado. El stock ya se devolvió al inventario.</p>`
+                : `<select class="order-status-select" data-order="${esc(p.numero)}">
+                     ${ESTADOS_PEDIDO.map(e => `<option ${e === p.estado ? "selected" : ""}>${e}</option>`).join("")}
+                   </select>
+                   <p class="admin-hint">Si lo cancelas, las unidades vuelven al inventario.</p>`}
+              <div class="order-history">
+                ${(p.historial || []).map(h => `<span>${h.estado} · ${fechaCorta(h.fecha)}</span>`).join("")}
+              </div>
+            </div>
+          </div>
+        </details>
+      `).join("")
+    : `<p class="admin-empty">No hay pedidos con ese filtro.</p>`;
+}
+
+function iniciarPedidos() {
+  $("order-admin-search").addEventListener("input", mostrarPedidos);
+  $("order-admin-filter").addEventListener("change", mostrarPedidos);
+
+  $("orders-list").addEventListener("change", async e => {
+    const select = e.target.closest(".order-status-select");
+    if (!select) return;
+
+    const numero = select.dataset.order;
+    const nuevo = select.value;
+
+    if (nuevo === "Cancelado" &&
+        !confirm(`¿Cancelar ${numero}? Las unidades vuelven al inventario y no se puede deshacer.`)) {
+      mostrarPedidos();
+      return;
+    }
+
+    select.disabled = true;
+    const resultado = await Inventario.cambiarEstadoPedido(numero, nuevo);
+    if (!resultado.ok) alert(resultado.error);
+    await refrescarTodo(true);
+  });
+}
+
+/* ======================================
+   EXPORTAR / COPIAS
+   ====================================== */
+function descargar(nombre, contenido, tipo) {
+  const blob = new Blob([contenido], { type: tipo });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nombre;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function aCSV(filas) {
+  // Punto y coma: Excel en español lo abre en columnas sin configurar nada
+  const celda = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  return "﻿" + filas.map(f => f.map(celda).join(";")).join("\r\n");
+}
+
+function iniciarExportar() {
+  const hoy = new Date().toISOString().slice(0, 10);
+
+  document.querySelectorAll("[data-export]").forEach(boton => {
+    boton.addEventListener("click", () => {
+      const tipo = boton.dataset.export;
+      let filas;
+
+      if (tipo === "inventario") {
+        filas = [["SKU", "Producto", "Categoría", "Precio", "Costo", "Stock", "Stock mínimo", "Valor a costo", "Activo"]]
+          .concat(Inventario.obtenerProductos().map(p => [
+            p.sku, p.nombre, p.categoria, p.precio, p.costo || 0, p.stock, p.stockMinimo,
+            p.stock * (p.costo || 0), p.activo !== false ? "Sí" : "No"
+          ]));
+      }
+      if (tipo === "movimientos") {
+        filas = [["Fecha", "SKU", "Producto", "Tipo", "Cantidad", "Stock antes", "Stock después", "Motivo", "Referencia"]]
+          .concat(Inventario.obtenerMovimientos().map(m => [
+            fechaCorta(m.fecha), m.sku, m.producto, m.tipo, m.cantidad, m.stockAntes, m.stockDespues, m.motivo, m.referencia
+          ]));
+      }
+      if (tipo === "pedidos") {
+        filas = [["Número", "Fecha", "Estado", "Cliente", "Teléfono", "Correo", "Ciudad", "Dirección", "Productos", "Total"]]
+          .concat(Inventario.obtenerPedidos().map(p => [
+            p.numero, fechaCorta(p.fecha), p.estado, p.cliente.nombre, p.cliente.telefono, p.cliente.correo,
+            p.cliente.ciudad, p.cliente.direccion,
+            p.productos.map(l => `${l.cantidad} x ${l.nombre}`).join(", "), p.total
+          ]));
+      }
+
+      descargar(`draxon-${tipo}-${hoy}.csv`, aCSV(filas), "text/csv;charset=utf-8");
+    });
+  });
+
+  $("backup-download").addEventListener("click", () => {
+    descargar(
+      `draxon-copia-${hoy}.json`,
+      JSON.stringify(Inventario.exportarTodo(), null, 2),
+      "application/json"
+    );
+  });
+
+}
+
+/* ======================================
+   INICIO
+   ====================================== */
+document.addEventListener("DOMContentLoaded", () => {
+  iniciarPestanas();
+  iniciarProductos();
+  iniciarMovimientos();
+  iniciarPedidos();
+  iniciarExportar();
+  iniciarAcceso();
+});

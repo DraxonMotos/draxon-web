@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Administración | Draxon Motos</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="admin-body">
+
+  <!-- ========================= ACCESO ========================= -->
+  <section class="admin-login" id="admin-login">
+    <form class="admin-login-box" id="admin-login-form">
+      <img src="img/logo-draxon.png" alt="Draxon Motos" class="admin-login-logo">
+      <h1>Panel Draxon</h1>
+      <p>Inicia sesión con tu usuario de administrador.</p>
+      <input type="email" id="admin-email" placeholder="Correo" autocomplete="username" required>
+      <input type="password" id="admin-password" placeholder="Contraseña" autocomplete="current-password" required>
+      <button type="submit" class="btn btn-primary" id="admin-login-button">Entrar</button>
+      <div id="admin-login-error"></div>
+      <a href="index.html" class="admin-back-store">← Volver a la tienda</a>
+    </form>
+  </section>
+
+  <!-- ========================= PANEL ========================= -->
+  <div class="admin-app" id="admin-app" hidden>
+
+    <header class="admin-header">
+      <div class="admin-brand">
+        <img src="img/logo-draxon.png" alt="Draxon Motos">
+        <div>
+          <strong>Panel Draxon</strong>
+          <span>Inventario y pedidos</span>
+        </div>
+      </div>
+
+      <nav class="admin-tabs">
+        <button class="admin-tab active" data-tab="resumen">Resumen</button>
+        <button class="admin-tab" data-tab="productos">Productos</button>
+        <button class="admin-tab" data-tab="movimientos">Movimientos</button>
+        <button class="admin-tab" data-tab="pedidos">Pedidos</button>
+        <button class="admin-tab" data-tab="datos">Exportar</button>
+      </nav>
+
+      <div class="admin-header-actions">
+        <a href="index.html" target="_blank" class="admin-link">Ver tienda ↗</a>
+        <button id="admin-refresh" class="admin-link">↻ Actualizar</button>
+        <button id="admin-logout" class="admin-link">Salir</button>
+      </div>
+    </header>
+
+    <main class="admin-main">
+
+      <!-- ===== RESUMEN ===== -->
+      <section class="admin-panel active" id="tab-resumen">
+        <h1>Resumen</h1>
+        <div class="kpi-grid" id="kpi-grid"></div>
+
+        <div class="admin-columns">
+          <div class="admin-card">
+            <h2>⚠ Stock bajo</h2>
+            <div id="low-stock-list"></div>
+          </div>
+          <div class="admin-card">
+            <h2>Pedidos por atender</h2>
+            <div id="pending-orders-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== PRODUCTOS ===== -->
+      <section class="admin-panel" id="tab-productos">
+        <div class="admin-panel-header">
+          <h1>Productos</h1>
+          <button class="btn btn-primary" id="new-product">+ Nuevo producto</button>
+        </div>
+
+        <!-- Formulario crear / editar -->
+        <form class="admin-card admin-form" id="product-form" hidden>
+          <h2 id="product-form-title">Nuevo producto</h2>
+          <input type="hidden" id="pf-id">
+
+          <div class="admin-form-grid">
+            <div class="form-group">
+              <label for="pf-nombre">Nombre *</label>
+              <input type="text" id="pf-nombre" required>
+            </div>
+            <div class="form-group">
+              <label for="pf-sku">Código SKU *</label>
+              <input type="text" id="pf-sku" placeholder="DRX-GUA-002" required>
+            </div>
+            <div class="form-group">
+              <label for="pf-categoria">Categoría *</label>
+              <input type="text" id="pf-categoria" list="pf-categorias" required>
+              <datalist id="pf-categorias"></datalist>
+            </div>
+            <div class="form-group">
+              <label for="pf-imagen">Imagen (ruta)</label>
+              <input type="text" id="pf-imagen" placeholder="img/Guantes.png">
+            </div>
+            <div class="form-group">
+              <label for="pf-precio">Precio de venta (COP) *</label>
+              <input type="number" id="pf-precio" min="0" step="1" required>
+            </div>
+            <div class="form-group">
+              <label for="pf-costo">Costo de compra (COP)</label>
+              <input type="number" id="pf-costo" min="0" step="1">
+            </div>
+            <div class="form-group">
+              <label for="pf-minimo">Stock mínimo (alerta)</label>
+              <input type="number" id="pf-minimo" min="0" value="3">
+            </div>
+            <div class="form-group" id="pf-stock-group">
+              <label for="pf-stock">Stock inicial</label>
+              <input type="number" id="pf-stock" min="0" value="0">
+            </div>
+            <div class="form-group form-full">
+              <label for="pf-descripcion">Descripción</label>
+              <textarea id="pf-descripcion" rows="3"></textarea>
+            </div>
+            <label class="admin-check">
+              <input type="checkbox" id="pf-destacado"> Mostrar en destacados del inicio
+            </label>
+            <label class="admin-check">
+              <input type="checkbox" id="pf-activo" checked> Visible en la tienda
+            </label>
+          </div>
+
+          <div id="product-form-message"></div>
+
+          <div class="admin-form-actions">
+            <button type="submit" class="btn btn-primary">Guardar producto</button>
+            <button type="button" class="btn btn-secondary" id="product-form-cancel">Cancelar</button>
+          </div>
+        </form>
+
+        <div class="admin-card">
+          <div class="admin-toolbar">
+            <input type="search" id="product-admin-search" placeholder="Buscar por nombre, SKU o categoría...">
+            <select id="product-admin-filter">
+              <option value="todos">Todos</option>
+              <option value="bajo">Stock bajo</option>
+              <option value="agotado">Agotados</option>
+              <option value="inactivo">Ocultos</option>
+            </select>
+          </div>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>SKU</th>
+                  <th>Producto</th>
+                  <th>Categoría</th>
+                  <th class="num">Precio</th>
+                  <th class="num">Costo</th>
+                  <th class="num">Margen</th>
+                  <th class="num">Stock</th>
+                  <th>Estado</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="products-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== MOVIMIENTOS ===== -->
+      <section class="admin-panel" id="tab-movimientos">
+        <h1>Movimientos de inventario</h1>
+
+        <form class="admin-card admin-form" id="movement-form">
+          <h2>Registrar movimiento</h2>
+          <div class="admin-form-grid">
+            <div class="form-group form-full">
+              <label for="mf-producto">Producto *</label>
+              <select id="mf-producto" required></select>
+            </div>
+            <div class="form-group">
+              <label for="mf-tipo">Tipo *</label>
+              <select id="mf-tipo" required>
+                <option value="entrada">Entrada (compra a proveedor, devolución)</option>
+                <option value="salida">Salida (venta en local, daño, pérdida)</option>
+                <option value="ajuste">Ajuste (conteo físico)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="mf-cantidad" id="mf-cantidad-label">Cantidad *</label>
+              <input type="number" id="mf-cantidad" min="0" required>
+            </div>
+            <div class="form-group">
+              <label for="mf-motivo">Motivo</label>
+              <input type="text" id="mf-motivo" placeholder="Ej: Compra proveedor X">
+            </div>
+            <div class="form-group">
+              <label for="mf-referencia">Referencia / factura</label>
+              <input type="text" id="mf-referencia" placeholder="Ej: FAC-1023">
+            </div>
+          </div>
+          <p class="admin-hint" id="mf-hint"></p>
+          <div id="movement-form-message"></div>
+          <div class="admin-form-actions">
+            <button type="submit" class="btn btn-primary">Registrar</button>
+          </div>
+        </form>
+
+        <div class="admin-card">
+          <div class="admin-toolbar">
+            <select id="movement-filter-product"></select>
+            <select id="movement-filter-type">
+              <option value="todos">Todos los tipos</option>
+              <option value="entrada">Entradas</option>
+              <option value="salida">Salidas</option>
+              <option value="ajuste">Ajustes</option>
+            </select>
+          </div>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Producto</th>
+                  <th>Tipo</th>
+                  <th class="num">Cantidad</th>
+                  <th class="num">Stock</th>
+                  <th>Motivo</th>
+                  <th>Referencia</th>
+                </tr>
+              </thead>
+              <tbody id="movements-table"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== PEDIDOS ===== -->
+      <section class="admin-panel" id="tab-pedidos">
+        <h1>Pedidos</h1>
+        <div class="admin-card">
+          <div class="admin-toolbar">
+            <input type="search" id="order-admin-search" placeholder="Buscar por número DRX o cliente...">
+            <select id="order-admin-filter"></select>
+          </div>
+          <div id="orders-list"></div>
+        </div>
+      </section>
+
+      <!-- ===== EXPORTAR ===== -->
+      <section class="admin-panel" id="tab-datos">
+        <h1>Exportar y copias de seguridad</h1>
+
+        <div class="admin-columns">
+          <div class="admin-card">
+            <h2>Descargar en Excel (CSV)</h2>
+            <p class="admin-hint">Se abren directamente en Excel o Google Sheets.</p>
+            <div class="admin-buttons">
+              <button class="btn btn-secondary" data-export="inventario">Inventario</button>
+              <button class="btn btn-secondary" data-export="movimientos">Movimientos</button>
+              <button class="btn btn-secondary" data-export="pedidos">Pedidos</button>
+            </div>
+          </div>
+
+          <div class="admin-card">
+            <h2>Copia de seguridad</h2>
+            <p class="admin-hint">
+              Los datos viven en Supabase. Esta copia descarga inventario,
+              movimientos y pedidos en un archivo, por si acaso.
+            </p>
+            <div class="admin-buttons">
+              <button class="btn btn-primary" id="backup-download">Descargar copia</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

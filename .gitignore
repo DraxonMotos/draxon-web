@@ -1,0 +1,14 @@
+# Sistema y editor
+.DS_Store
+Thumbs.db
+.vscode/
+*.log
+
+# Copias y paquetes que no van en la web
+*.zip
+para-copiar*/
+codigo-completo-*.txt
+
+# Secretos (nunca subir)
+.env
+.env.*
