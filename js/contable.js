@@ -52,6 +52,7 @@
   let datos = { config: {}, empleados: [], facturas: [], liquidaciones: [] };
   let asientos = [];
   let compras = [];
+  let proveedores = [];
   let cargado = false;
   let reporte = "diario";
 
@@ -65,6 +66,12 @@
       } catch (error) {
         compras = [];
         mensaje(el("cont-compra-msg"), "Falta correr supabase/06-compras-a-proveedores.sql en Supabase.", "warning");
+      }
+      try {
+        proveedores = await rpc("admin_cont_listar_proveedores");
+      } catch (error) {
+        proveedores = [];
+        mensaje(el("cont-proveedor-msg"), "Falta correr supabase/07-proveedores-y-pagos.sql en Supabase.", "warning");
       }
       pintarTodo();
     } catch (error) {
@@ -89,6 +96,7 @@
     pintarReporte();
     pintarEmpresa();
     pintarCompras();
+    pintarProveedores();
     if (!cuerpoCompra.children.length && Inventario.obtenerProductos().length) { agregarItemCompra(); calcularCompra(); }
   }
 
@@ -560,6 +568,15 @@
       <div class="kpi"><span>Costos y gastos ${periodo}</span><strong>${pesos(r.costos + r.gastos)}</strong></div>
       <div class="kpi"><span>Utilidad ${periodo}</span><strong class="${r.utilidad < 0 ? "cont-negativo" : ""}">${pesos(r.utilidad)}</strong></div>
       <div class="kpi"><span>Pendientes DIAN</span><strong>${sinCufe + sinCune}</strong><span>${sinCufe} sin CUFE · ${sinCune} sin CUNE</span></div>`;
+
+    const porPagar = proveedores.reduce((s, p) => s + Math.max(0, Number(p.credito) - Number(p.pagado)), 0);
+    const conSaldo = proveedores.filter(p => Number(p.credito) - Number(p.pagado) > 0);
+    const item = (n, texto, pagina) => `<li><strong>${n}</strong> ${texto} <button class="admin-mini" data-ir="${pagina}">Ver</button></li>`;
+    el("cont-pendientes").innerHTML = `<ul class="cont-lista">
+      ${item(sinCufe, "ventas sin CUFE (emitir en la DIAN el mismo día).", "facturacion")}
+      ${item(sinCune, "nóminas sin CUNE (transmitir los 10 primeros días del mes siguiente).", "nomina")}
+      ${item(pesos(porPagar), "por pagar a " + conSaldo.length + " proveedor(es).", "proveedores")}
+    </ul>`;
   }
 
   function pintarReporte() {
@@ -851,7 +868,6 @@
     { id: "cafe", nombre: "Insumos del café", cuenta: "614005" },
     { id: "banco", nombre: "Gastos bancarios", cuenta: "530505" },
     { id: "pasarela", nombre: "Comisión pasarela de pagos", cuenta: "530515" },
-    { id: "proveedor", nombre: "Pago a proveedor (compra a crédito)", cuenta: "220505", pago: true },
     { id: "nomina", nombre: "Pago de nómina (neto a empleados)", cuenta: "250505", pago: true },
     { id: "eps", nombre: "Pago seguridad social · salud", cuenta: "237005", pago: true },
     { id: "pension", nombre: "Pago seguridad social · pensión", cuenta: "238030", pago: true },
@@ -898,6 +914,161 @@
       await cambiarPeriodo();
     } catch (error) {
       mensaje(el("cont-gasto-msg"), error.message, "warning");
+    }
+  });
+
+  /* =========================
+     SUBPÁGINAS DE CONTABILIDAD
+     ========================= */
+  function abrirSubpagina(nombre) {
+    document.querySelectorAll(".cont-menu-item").forEach(b => b.classList.toggle("active", b.dataset.pagina === nombre));
+    document.querySelectorAll(".cont-pagina").forEach(p => p.classList.toggle("active", p.dataset.pagina === nombre));
+    el("cont-menu").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  el("cont-menu").addEventListener("click", e => {
+    const b = e.target.closest(".cont-menu-item");
+    if (b) abrirSubpagina(b.dataset.pagina);
+  });
+
+  // Botones "Ver" / "+ Nueva compra": van a una subpágina o a otra pestaña del panel
+  el("tab-contabilidad").addEventListener("click", e => {
+    const b = e.target.closest("[data-ir]");
+    if (!b) return;
+    if (document.querySelector(`.cont-pagina[data-pagina="${b.dataset.ir}"]`)) abrirSubpagina(b.dataset.ir);
+    else document.querySelector(`.admin-tab[data-tab="${b.dataset.ir}"]`)?.click();
+  });
+
+  /* =========================
+     PROVEEDORES Y PAGOS
+     ========================= */
+  const formProveedor = el("cont-form-proveedor");
+  const formPago = el("cont-form-pago");
+  const nombreMedioPago = { "110505": "Efectivo", "111005": "Cuenta bancaria", "111010": "Nequi / Daviplata" };
+
+  function pintarProveedores() {
+    el("cont-lista-proveedores").innerHTML = proveedores
+      .map(p => `<option value="${limpiar(p.nombre)}">${p.nit ? "NIT " + limpiar(p.nit) : ""}</option>`).join("");
+
+    el("cont-tabla-proveedores").innerHTML = proveedores.map(p => {
+      const saldo = Number(p.credito) - Number(p.pagado);
+      return `
+        <tr>
+          <td><strong>${limpiar(p.nombre)}</strong>${p.nit ? `<br><span class="muted">NIT ${limpiar(p.nit)}</span>` : ""}</td>
+          <td>${limpiar(p.contacto)}${p.telefono ? `<br><span class="muted">${limpiar(p.telefono)}</span>` : ""}</td>
+          <td class="num">${pesos(p.comprado)}</td>
+          <td class="num ${saldo > 0 ? "cont-saldo" : ""}"><strong>${pesos(saldo)}</strong></td>
+          <td>${limpiar(p.ultimaCompra || "—")}</td>
+          <td class="actions">
+            <button class="admin-mini" data-pagar="${p.id}">Pagos</button>
+            <button class="admin-mini" data-editar-prov="${p.id}">Editar</button>
+            <button class="admin-mini" data-retirar-prov="${p.id}">Ocultar</button>
+          </td>
+        </tr>`;
+    }).join("") || `<tr><td colspan="6" class="admin-empty">Aún no hay proveedores.</td></tr>`;
+  }
+
+  // Al elegir un proveedor del registro en la compra, completa el NIT
+  formCompra.elements.proveedor.addEventListener("change", () => {
+    const p = proveedores.find(x => x.nombre.toLowerCase() === formCompra.elements.proveedor.value.trim().toLowerCase());
+    if (p && p.nit) formCompra.elements.nit.value = p.nit;
+  });
+
+  formProveedor.addEventListener("submit", async e => {
+    e.preventDefault();
+    const d = datosDe(formProveedor);
+    d.id = d.idProveedor;
+    delete d.idProveedor;
+    try {
+      await rpc("admin_cont_guardar_proveedor", { p: d });
+      formProveedor.reset();
+      mensaje(el("cont-proveedor-msg"), "Proveedor guardado.");
+      await cargarTodo();
+    } catch (error) {
+      mensaje(el("cont-proveedor-msg"), error.message, "warning");
+    }
+  });
+
+  formProveedor.addEventListener("reset", () => setTimeout(() => {
+    formProveedor.elements.idProveedor.value = "";
+    el("cont-titulo-proveedor").textContent = "Nuevo proveedor";
+  }, 0));
+
+  async function abrirPagos(proveedor) {
+    formPago.hidden = false;
+    formPago.elements.proveedorId.value = proveedor.id;
+    formPago.elements.fecha.value = hoy();
+    const saldo = Number(proveedor.credito) - Number(proveedor.pagado);
+    formPago.elements.valor.value = saldo > 0 ? saldo : "";
+    el("cont-titulo-pago").textContent = "Pagos a " + proveedor.nombre + " · saldo " + pesos(saldo);
+    formPago.scrollIntoView({ behavior: "smooth" });
+    try {
+      const pagos = await rpc("admin_cont_listar_pagos_proveedor", { p_proveedor: proveedor.id });
+      el("cont-tabla-pagos").innerHTML = pagos.map(g => `
+        <tr>
+          <td>${limpiar(g.fecha)}</td>
+          <td class="num">${pesos(g.valor)}</td>
+          <td>${nombreMedioPago[g.pagado_con] || limpiar(g.pagado_con)}</td>
+          <td>${limpiar(g.referencia)}</td>
+          <td>${g.estado === "Anulado" ? `<span class="badge out">Anulado</span>` : `<span class="badge in">Vigente</span>`}</td>
+          <td class="actions">${g.estado === "Anulado" ? "" : `<button class="admin-mini" data-anular-pago="${g.id}">Anular</button>`}</td>
+        </tr>`).join("") || `<tr><td colspan="6" class="admin-empty">Sin pagos registrados.</td></tr>`;
+    } catch (error) {
+      mensaje(el("cont-pago-msg"), error.message, "warning");
+    }
+  }
+
+  el("cont-tabla-proveedores").addEventListener("click", async e => {
+    const b = e.target.closest("[data-pagar], [data-editar-prov], [data-retirar-prov]");
+    if (!b) return;
+    const p = proveedores.find(x => String(x.id) === (b.dataset.pagar || b.dataset.editarProv || b.dataset.retirarProv));
+    if (b.dataset.pagar) return abrirPagos(p);
+    if (b.dataset.editarProv) {
+      const f = formProveedor.elements;
+      f.idProveedor.value = p.id;
+      ["nombre", "nit", "telefono", "correo", "ciudad", "contacto", "notas"].forEach(k => (f[k].value = p[k] ?? ""));
+      el("cont-titulo-proveedor").textContent = "Editar: " + p.nombre;
+      formProveedor.scrollIntoView({ behavior: "smooth" });
+    }
+    if (b.dataset.retirarProv) {
+      if (!confirm("¿Ocultar a " + p.nombre + "? Sus compras y pagos se conservan.")) return;
+      try {
+        await rpc("admin_cont_retirar_proveedor", { p_id: p.id });
+        await cargarTodo();
+      } catch (error) {
+        alert(error.message);
+      }
+    }
+  });
+
+  formPago.addEventListener("submit", async e => {
+    e.preventDefault();
+    const d = datosDe(formPago);
+    try {
+      await rpc("admin_cont_pagar_proveedor", {
+        p: { fecha: d.fecha, proveedorId: Number(d.proveedorId), valor: Number(d.valor), pagadoCon: d.pagadoCon, referencia: d.referencia }
+      });
+      mensaje(el("cont-pago-msg"), "Pago registrado por " + pesos(d.valor) + ".");
+      await cargarTodo();
+      const p = proveedores.find(x => String(x.id) === d.proveedorId);
+      if (p) await abrirPagos(p);
+    } catch (error) {
+      mensaje(el("cont-pago-msg"), error.message, "warning");
+    }
+  });
+
+  el("cont-cancelar-pago").addEventListener("click", () => (formPago.hidden = true));
+
+  el("cont-tabla-pagos").addEventListener("click", async e => {
+    const b = e.target.closest("[data-anular-pago]");
+    if (!b || !confirm("¿Anular este pago? Se reversa su asiento y el saldo vuelve a subir.")) return;
+    try {
+      await rpc("admin_cont_anular_pago_proveedor", { p_id: Number(b.dataset.anularPago) });
+      await cargarTodo();
+      const p = proveedores.find(x => String(x.id) === formPago.elements.proveedorId.value);
+      if (p) await abrirPagos(p);
+    } catch (error) {
+      alert(error.message);
     }
   });
 

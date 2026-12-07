@@ -68,7 +68,7 @@
 }
 
 .cont-inline input[type="month"] { min-width: 170px; color-scheme: dark; }
-.cont-inline input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--azul); }
+.cont-inline input[type="checkbox"] { flex: 0 0 auto; width: 18px; height: 18px; min-width: 0; accent-color: var(--azul); }
 
 .cont-subtabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
 
@@ -118,6 +118,53 @@
 
 input[type="month"], input[type="date"] { color-scheme: dark; }
 
+/* Subpáginas de Contabilidad */
+.cont-cabecera { align-items: center; }
+.cont-cabecera .admin-toolbar { margin-bottom: 0; }
+
+.cont-menu {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+  padding: 8px;
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+}
+
+.cont-menu-item {
+  padding: 9px 14px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--texto-suave);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.cont-menu-item:hover { color: white; background: var(--tarjeta-2); }
+.cont-menu-item.active { color: white; background: rgba(22, 140, 255, 0.15); border-color: var(--azul); }
+
+.cont-pagina { display: none; }
+.cont-pagina.active { display: block; }
+
+.cont-titulo-acciones {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.cont-titulo-acciones h2 { margin-bottom: 0; }
+
+.cont-lista { list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+.cont-lista li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cont-saldo { color: var(--naranja) !important; }
+
 /* =========================
    RESPONSIVE
    ========================= */
@@ -127,5 +174,6 @@ input[type="month"], input[type="date"] { color-scheme: dark; }
 
 @media (max-width: 600px) {
   .cont-totales { max-width: none; }
+  .cont-menu { flex-wrap: nowrap; overflow-x: auto; }
   .cont-filtros { flex-direction: column; align-items: flex-start; }
 }

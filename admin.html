@@ -440,15 +440,32 @@
 
       <!-- ===== CONTABILIDAD ===== -->
       <section class="admin-panel" id="tab-contabilidad">
-        <h1>Contabilidad</h1>
-
-        <div class="kpi-grid" id="cont-kpis"></div>
-
-        <div class="admin-card">
+        <div class="admin-panel-header cont-cabecera">
+          <h1>Contabilidad</h1>
           <div class="admin-toolbar cont-filtros">
             <label class="cont-inline">Mes <input type="month" id="cont-mes"></label>
             <label class="cont-inline"><input type="checkbox" id="cont-acumulado"> Acumulado desde enero</label>
           </div>
+        </div>
+
+        <nav class="cont-menu" id="cont-menu">
+          <button class="cont-menu-item active" data-pagina="resumen">Resumen</button>
+          <button class="cont-menu-item" data-pagina="reportes">Libros y reportes</button>
+          <button class="cont-menu-item" data-pagina="compra">Compra de mercancía</button>
+          <button class="cont-menu-item" data-pagina="compras">Registro de compras</button>
+          <button class="cont-menu-item" data-pagina="proveedores">Proveedores</button>
+          <button class="cont-menu-item" data-pagina="gastos">Gastos y pagos</button>
+          <button class="cont-menu-item" data-pagina="asiento">Asiento manual</button>
+          <button class="cont-menu-item" data-pagina="empresa">Empresa y parámetros</button>
+        </nav>
+
+        <div class="cont-pagina active" data-pagina="resumen">
+        <div class="kpi-grid" id="cont-kpis"></div>
+        <div class="admin-card"><h2>Pendientes</h2><div id="cont-pendientes"></div></div>
+        </div>
+
+        <div class="cont-pagina" data-pagina="reportes">
+        <div class="admin-card">
           <div class="cont-subtabs">
             <button class="cont-subtab active" data-reporte="diario">Libro diario</button>
             <button class="cont-subtab" data-reporte="balance">Balance de prueba</button>
@@ -460,13 +477,15 @@
             <button class="btn btn-secondary" id="cont-csv-diario">Descargar libro diario (CSV)</button>
           </div>
         </div>
+        </div>
 
+        <div class="cont-pagina" data-pagina="compra">
         <form class="admin-card admin-form" id="cont-form-compra">
           <h2>Compra de mercancía a proveedor</h2>
           <p class="admin-hint">Suma las unidades al inventario, actualiza el costo promedio y contabiliza la compra. Usa esto en vez de "Movimientos → Entrada" cuando compres mercancía.</p>
           <div class="admin-form-grid">
             <div class="form-group"><label>Fecha *</label><input type="date" name="fecha" required></div>
-            <div class="form-group"><label>Proveedor *</label><input type="text" name="proveedor" required placeholder="Moto Partes S.A.S."></div>
+            <div class="form-group"><label>Proveedor *</label><input type="text" name="proveedor" required list="cont-lista-proveedores" placeholder="Elige o escribe uno nuevo"><datalist id="cont-lista-proveedores"></datalist></div>
             <div class="form-group"><label>NIT proveedor</label><input type="text" name="nit"></div>
             <div class="form-group"><label>N.º factura del proveedor</label><input type="text" name="factura" placeholder="FE-1023"></div>
             <div class="form-group"><label>Forma de pago</label>
@@ -493,9 +512,14 @@
             <button type="submit" class="btn btn-primary">Registrar compra</button>
           </div>
         </form>
+        </div>
 
+        <div class="cont-pagina" data-pagina="compras">
         <div class="admin-card">
-          <h2>Compras registradas</h2>
+          <div class="cont-titulo-acciones">
+            <h2>Compras registradas</h2>
+            <button type="button" class="btn btn-primary" data-ir="compra">+ Nueva compra</button>
+          </div>
           <div class="admin-table-wrap">
             <table class="admin-table">
               <thead><tr><th>Fecha</th><th>Proveedor</th><th>Factura</th><th>Pago</th><th class="num">Subtotal</th><th class="num">IVA</th><th class="num">Total</th><th>Estado</th><th class="actions"></th></tr></thead>
@@ -503,9 +527,73 @@
             </table>
           </div>
         </div>
+        </div>
 
+        <div class="cont-pagina" data-pagina="proveedores">
+        <form class="admin-card admin-form" id="cont-form-proveedor">
+          <h2 id="cont-titulo-proveedor">Nuevo proveedor</h2>
+          <input type="hidden" name="idProveedor">
+          <div class="admin-form-grid">
+            <div class="form-group"><label>Nombre o razón social *</label><input type="text" name="nombre" required></div>
+            <div class="form-group"><label>NIT</label><input type="text" name="nit"></div>
+            <div class="form-group"><label>Teléfono / WhatsApp</label><input type="text" name="telefono"></div>
+            <div class="form-group"><label>Correo</label><input type="email" name="correo"></div>
+            <div class="form-group"><label>Ciudad</label><input type="text" name="ciudad"></div>
+            <div class="form-group"><label>Persona de contacto</label><input type="text" name="contacto"></div>
+            <div class="form-group form-full"><label>Notas</label><input type="text" name="notas" placeholder="Qué nos vende, plazos de pago..."></div>
+          </div>
+          <div id="cont-proveedor-msg"></div>
+          <div class="admin-form-actions">
+            <button type="submit" class="btn btn-primary">Guardar proveedor</button>
+            <button type="reset" class="btn btn-secondary">Limpiar</button>
+          </div>
+        </form>
+
+        <div class="admin-card">
+          <h2>Proveedores</h2>
+          <p class="admin-hint">Saldo = compras a crédito menos pagos. Las compras crean el proveedor solo si aún no existe.</p>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Proveedor</th><th>Contacto</th><th class="num">Total comprado</th><th class="num">Saldo por pagar</th><th>Última compra</th><th class="actions"></th></tr></thead>
+              <tbody id="cont-tabla-proveedores"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <form class="admin-card admin-form" id="cont-form-pago" hidden>
+          <h2 id="cont-titulo-pago">Pago a proveedor</h2>
+          <input type="hidden" name="proveedorId">
+          <div class="admin-form-grid">
+            <div class="form-group"><label>Fecha *</label><input type="date" name="fecha" required></div>
+            <div class="form-group"><label>Valor *</label><input type="number" name="valor" min="1" step="1" required></div>
+            <div class="form-group"><label>Pagado con</label>
+              <select name="pagadoCon">
+                <option value="111005">Cuenta bancaria</option>
+                <option value="111010">Nequi / Daviplata</option>
+                <option value="110505">Efectivo (caja)</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Referencia</label><input type="text" name="referencia" placeholder="N.º de transferencia"></div>
+          </div>
+          <div id="cont-pago-msg"></div>
+          <div class="admin-form-actions">
+            <button type="submit" class="btn btn-primary">Registrar pago</button>
+            <button type="button" class="btn btn-secondary" id="cont-cancelar-pago">Cerrar</button>
+          </div>
+          <h3 class="cont-sep">Pagos a este proveedor</h3>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Fecha</th><th class="num">Valor</th><th>Medio</th><th>Referencia</th><th>Estado</th><th class="actions"></th></tr></thead>
+              <tbody id="cont-tabla-pagos"></tbody>
+            </table>
+          </div>
+        </form>
+        </div>
+
+        <div class="cont-pagina" data-pagina="gastos">
         <form class="admin-card admin-form" id="cont-form-gasto">
           <h2>Gasto o pago rápido</h2>
+          <p class="admin-hint">Los pagos a proveedores se registran en "Proveedores" para que su saldo quede al día.</p>
           <div class="admin-form-grid">
             <div class="form-group"><label>Fecha *</label><input type="date" name="fecha" required></div>
             <div class="form-group"><label>Concepto *</label>
@@ -535,9 +623,12 @@
             <button type="submit" class="btn btn-primary">Registrar</button>
           </div>
         </form>
+        </div>
 
+        <div class="cont-pagina" data-pagina="asiento">
         <form class="admin-card admin-form" id="cont-form-asiento">
-          <h2>Asiento manual (compras, arriendo, servicios...)</h2>
+          <h2>Asiento manual (casos especiales)</h2>
+          <p class="admin-hint">Para compras usa "Compra de mercancía" y para gastos "Gastos y pagos". Aquí solo lo que no encaje en esas.</p>
           <div class="admin-form-grid">
             <div class="form-group"><label>Fecha *</label><input type="date" name="fecha" required></div>
             <div class="form-group form-full"><label>Descripción *</label><input type="text" name="descripcion" required placeholder="Pago arriendo diciembre"></div>
@@ -557,7 +648,9 @@
             <button type="submit" class="btn btn-primary">Registrar asiento</button>
           </div>
         </form>
+        </div>
 
+        <div class="cont-pagina" data-pagina="empresa">
         <form class="admin-card admin-form" id="cont-form-empresa">
           <h2>Datos de la empresa</h2>
           <div class="admin-form-grid">
@@ -586,6 +679,7 @@
           <p class="admin-hint">Se cambian en <code>js/parametros.js</code>. Actualízalos cada enero.</p>
           <div class="admin-table-wrap" id="cont-parametros"></div>
         </form>
+        </div>
       </section>
 
       <!-- ===== EXPORTAR ===== -->
