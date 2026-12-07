@@ -862,6 +862,23 @@ function iniciarEnlacesWhatsApp() {
 }
 
 /* ======================================
+   REDES SOCIALES DEL PIE DE PÁGINA
+   (enlaces en js/config.js → REDES; vacías se ocultan)
+   ====================================== */
+function iniciarRedesSociales() {
+  const redes = typeof REDES !== "undefined" ? REDES : {};
+  document.querySelectorAll("[data-red]").forEach(enlace => {
+    const url = String(redes[enlace.dataset.red] || "").trim();
+    if (url) {
+      enlace.href = url;
+      enlace.hidden = false;
+    } else {
+      enlace.hidden = true;
+    }
+  });
+}
+
+/* ======================================
    MENÚ MÓVIL
    ====================================== */
 function iniciarMenuMovil() {
@@ -901,6 +918,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   actualizarContadorCarrito();
   iniciarMenuMovil();
   iniciarEnlacesWhatsApp();
+  iniciarRedesSociales();
   iniciarFormularioContacto();
   iniciarConsultaPedido();
 

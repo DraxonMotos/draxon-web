@@ -57,3 +57,15 @@ const PAGOS = [
     instrucciones: "Transfiere el valor exacto a la cuenta indicada."
   }
 ];
+
+/* ======================================================
+   REDES SOCIALES (pie de página)
+   Pega el enlace completo de cada red. Si una red queda
+   vacía (""), su enlace no se muestra en la web.
+   WhatsApp usa el número de la tienda (no va aquí).
+   ====================================================== */
+const REDES = {
+  facebook: "https://www.facebook.com/profile.php?id=61558430613116",
+  instagram: "",   // ej: "https://www.instagram.com/draxonmotos"
+  tiktok: ""       // ej: "https://www.tiktok.com/@draxonmotos"
+};
