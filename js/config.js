@@ -67,5 +67,5 @@ const PAGOS = [
 const REDES = {
   facebook: "https://www.facebook.com/profile.php?id=61558430613116",
   instagram: "https://www.instagram.com/draxon_motos/",
-  tiktok: ""       // ej: "https://www.tiktok.com/@draxonmotos"
+  tiktok: "https://www.tiktok.com/@draxon.motos"
 };
