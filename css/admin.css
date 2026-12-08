@@ -50,6 +50,19 @@
   letter-spacing: 3px;
 }
 
+.admin-login-box[hidden] { display: none; }
+
+.admin-link-button {
+  background: none;
+  border: none;
+  color: var(--azul);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-link-button:hover { text-decoration: underline; }
+
 .admin-back-store { color: var(--texto-suave); font-size: 13px; }
 
 /* =========================

@@ -27,7 +27,30 @@
       <input type="password" id="admin-password" placeholder="Contraseña" autocomplete="current-password" required>
       <button type="submit" class="btn btn-primary" id="admin-login-button">Entrar</button>
       <div id="admin-login-error"></div>
+      <button type="button" class="admin-link-button" id="admin-forgot">¿Olvidaste tu contraseña?</button>
       <a href="index.html" class="admin-back-store">← Volver a la tienda</a>
+    </form>
+
+    <!-- Paso 1: pedir el enlace de recuperación -->
+    <form class="admin-login-box" id="admin-recover-form" hidden>
+      <img src="img/logo-draxon.png" alt="Draxon Motos" class="admin-login-logo">
+      <h1>Recuperar acceso</h1>
+      <p>Escribe el correo del administrador. Te enviaremos un enlace para crear una contraseña nueva.</p>
+      <input type="email" id="admin-recover-email" placeholder="Correo" autocomplete="username" required>
+      <button type="submit" class="btn btn-primary" id="admin-recover-button">Enviar enlace</button>
+      <div id="admin-recover-msg"></div>
+      <button type="button" class="admin-link-button" id="admin-recover-back">← Volver al inicio de sesión</button>
+    </form>
+
+    <!-- Paso 2: crear la contraseña nueva (al abrir el enlace del correo) -->
+    <form class="admin-login-box" id="admin-newpass-form" hidden>
+      <img src="img/logo-draxon.png" alt="Draxon Motos" class="admin-login-logo">
+      <h1>Nueva contraseña</h1>
+      <p>Mínimo 8 caracteres, con letras y números.</p>
+      <input type="password" id="admin-newpass" placeholder="Contraseña nueva" autocomplete="new-password" minlength="8" required>
+      <input type="password" id="admin-newpass-2" placeholder="Repite la contraseña" autocomplete="new-password" minlength="8" required>
+      <button type="submit" class="btn btn-primary" id="admin-newpass-button">Guardar contraseña</button>
+      <div id="admin-newpass-msg"></div>
     </form>
   </section>
 

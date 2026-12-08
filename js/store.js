@@ -29,6 +29,11 @@ const Inventario = (() => {
     typeof SUPABASE_URL === "string" && SUPABASE_URL.startsWith("https://") &&
     typeof SUPABASE_KEY === "string" && !SUPABASE_KEY.startsWith("PEGA-AQUI");
 
+  /* Si se llega desde el enlace de "recuperar contraseña" del correo, la
+     dirección trae type=recovery. Se lee antes de crear el cliente,
+     porque Supabase limpia la dirección al leer el enlace. */
+  const vieneDeRecuperacion = /type=recovery/.test(location.hash + location.search);
+
   const db = configurado ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
   /* Cachés del panel de administración */
@@ -127,6 +132,39 @@ const Inventario = (() => {
     return await esAdmin();
   }
 
+  /* Envía al correo un enlace para crear una contraseña nueva.
+     Por seguridad no dice si el correo existe o no. */
+  async function enviarRecuperacion(correo) {
+    exigirConexion();
+    const destino = location.origin + location.pathname;
+    const { error } = await db.auth.resetPasswordForEmail(correo, { redirectTo: destino });
+    if (error) {
+      if (/rate|limit|seconds/i.test(error.message)) {
+        throw new Error("Ya se envió un enlace hace poco. Espera unos minutos y vuelve a intentar.");
+      }
+      throw new Error("No se pudo enviar el correo. Intenta de nuevo en unos minutos.");
+    }
+  }
+
+  /* Guarda la contraseña nueva (solo funciona con la sesión del enlace) */
+  async function cambiarClave(nueva) {
+    exigirConexion();
+    const { error } = await db.auth.updateUser({ password: nueva });
+    if (error) {
+      if (/different|same/i.test(error.message)) throw new Error("La contraseña nueva debe ser distinta a la anterior.");
+      if (/weak|short|characters/i.test(error.message)) throw new Error("La contraseña es muy débil. Usa al menos 8 caracteres con letras y números.");
+      throw new Error("El enlace venció o ya se usó. Pide uno nuevo.");
+    }
+  }
+
+  /* Avisa cuando Supabase detecta que se abrió un enlace de recuperación */
+  function alRecuperar(callback) {
+    if (!db) return;
+    db.auth.onAuthStateChange(evento => {
+      if (evento === "PASSWORD_RECOVERY") callback();
+    });
+  }
+
   async function cerrarSesion() {
     if (db) await db.auth.signOut();
   }
@@ -221,6 +259,10 @@ const Inventario = (() => {
     consultarPedido,
     // administración
     iniciarSesion,
+    enviarRecuperacion,
+    cambiarClave,
+    alRecuperar,
+    vieneDeRecuperacion,
     cerrarSesion,
     haySesion,
     esAdmin,

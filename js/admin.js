@@ -68,7 +68,10 @@ async function iniciarAcceso() {
     return;
   }
 
-  if (await Inventario.haySesion() && await Inventario.esAdmin()) {
+  iniciarRecuperacion(mostrarPanel);
+
+  // Si viene del enlace de recuperación, primero debe crear la contraseña nueva
+  if (!Inventario.vieneDeRecuperacion && await Inventario.haySesion() && await Inventario.esAdmin()) {
     await mostrarPanel();
   }
 
@@ -99,6 +102,87 @@ async function iniciarAcceso() {
   });
 
   $("admin-refresh").addEventListener("click", () => refrescarTodo(true));
+}
+
+/* ======================================
+   RECUPERAR CONTRASEÑA
+   1) "¿Olvidaste tu contraseña?" → se envía un enlace al correo.
+   2) El enlace abre admin.html → se pide la contraseña nueva.
+   ====================================== */
+function mostrarCaja(id) {
+  ["admin-login-form", "admin-recover-form", "admin-newpass-form"].forEach(caja => {
+    $(caja).hidden = caja !== id;
+  });
+}
+
+function iniciarRecuperacion(mostrarPanel) {
+  $("admin-forgot").addEventListener("click", () => {
+    $("admin-recover-email").value = $("admin-email").value.trim();
+    $("admin-recover-msg").innerHTML = "";
+    mostrarCaja("admin-recover-form");
+    $("admin-recover-email").focus();
+  });
+
+  $("admin-recover-back").addEventListener("click", () => mostrarCaja("admin-login-form"));
+
+  $("admin-recover-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const boton = $("admin-recover-button");
+    boton.disabled = true;
+    boton.textContent = "Enviando...";
+    try {
+      await Inventario.enviarRecuperacion($("admin-recover-email").value.trim());
+      aviso($("admin-recover-msg"),
+        "Listo. Si ese correo es de un administrador, en unos minutos te llega un enlace. " +
+        "Revisa también la carpeta de spam.", "success");
+    } catch (error) {
+      aviso($("admin-recover-msg"), esc(error.message), "warning");
+    }
+    boton.disabled = false;
+    boton.textContent = "Enviar enlace";
+  });
+
+  const pedirClaveNueva = () => {
+    $("admin-login").hidden = false;
+    $("admin-app").hidden = true;
+    mostrarCaja("admin-newpass-form");
+  };
+  if (Inventario.vieneDeRecuperacion) pedirClaveNueva();
+  Inventario.alRecuperar(pedirClaveNueva);
+
+  $("admin-newpass-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const nueva = $("admin-newpass").value;
+    const msg = $("admin-newpass-msg");
+    if (nueva !== $("admin-newpass-2").value) {
+      aviso(msg, "Las dos contraseñas no coinciden.", "warning");
+      return;
+    }
+    if (nueva.length < 8 || !/[a-zA-Z]/.test(nueva) || !/[0-9]/.test(nueva)) {
+      aviso(msg, "Usa al menos 8 caracteres, con letras y números.", "warning");
+      return;
+    }
+    const boton = $("admin-newpass-button");
+    boton.disabled = true;
+    boton.textContent = "Guardando...";
+    try {
+      await Inventario.cambiarClave(nueva);
+      $("admin-newpass").value = "";
+      $("admin-newpass-2").value = "";
+      history.replaceState(null, "", location.pathname);
+      if (await Inventario.esAdmin()) {
+        await mostrarPanel();
+      } else {
+        await Inventario.cerrarSesion();
+        mostrarCaja("admin-login-form");
+        aviso($("admin-login-error"), "Contraseña cambiada, pero este usuario no es administrador.", "warning");
+      }
+    } catch (error) {
+      aviso(msg, esc(error.message), "warning");
+    }
+    boton.disabled = false;
+    boton.textContent = "Guardar contraseña";
+  });
 }
 
 /* ======================================
