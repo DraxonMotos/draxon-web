@@ -3,6 +3,7 @@
 /* ======================================================
    DRAXON MOTOS - styles.css
    Versión consolidada y ordenada.
+   Dic 2026: paleta aclarada y textos secundarios más legibles.
    Regla de oro: los bloques @media van SOLO al final.
    ====================================================== */
 
@@ -10,17 +11,17 @@
    VARIABLES DE MARCA
    ========================= */
 :root {
-  --azul: #168cff;
+  --azul: #2a95ff;
   --azul-boton: #126cff;
   --azul-hover: #0c59da;
-  --fondo: #07111f;
-  --fondo-header: #050d18;
-  --fondo-seccion: #091625;
-  --tarjeta: #0f1f32;
-  --tarjeta-2: #0d1d30;
-  --input: #081522;
-  --texto-suave: #91a2b6;
-  --borde: rgba(255, 255, 255, 0.08);
+  --fondo: #0e1d31;
+  --fondo-header: #0a172a;
+  --fondo-seccion: #132740;
+  --tarjeta: #1a304b;
+  --tarjeta-2: #172b45;
+  --input: #0d1c30;
+  --texto-suave: #b5c4d5;
+  --borde: rgba(255, 255, 255, 0.14);
   --verde: #47d98b;
   --rojo: #ff7272;
   --naranja: #ffb547;
@@ -45,6 +46,8 @@ a { text-decoration: none; color: inherit; }
 img { display: block; max-width: 100%; }
 
 button, input, select, textarea { font-family: inherit; }
+
+::placeholder { color: #93a5ba; opacity: 1; }
 
 .container {
   width: 90%;
@@ -184,11 +187,13 @@ button, input, select, textarea { font-family: inherit; }
   align-items: center;
   background:
     linear-gradient(90deg,
-      rgba(5, 13, 24, 0.98) 0%,
-      rgba(5, 13, 24, 0.92) 35%,
-      rgba(5, 13, 24, 0.70) 60%,
-      rgba(5, 13, 24, 0.40) 100%),
-    url("../img/banner-draxon.jpg");
+      rgba(10, 23, 42, 0.96) 0%,
+      rgba(10, 23, 42, 0.88) 35%,
+      rgba(10, 23, 42, 0.62) 60%,
+      rgba(10, 23, 42, 0.30) 100%),
+    url("../img/banner-draxon.jpg"),
+    radial-gradient(circle at 78% 45%, rgba(42, 149, 255, 0.30), transparent 45%),
+    linear-gradient(135deg, #0e1d31, #17315a);
   background-size: cover;
   background-position: right center;
   background-repeat: no-repeat;
@@ -229,7 +234,7 @@ button, input, select, textarea { font-family: inherit; }
 .hero-description {
   max-width: 560px;
   margin-top: 24px;
-  color: #c4d0df;
+  color: #dbe4ef;
   font-size: 19px;
   line-height: 1.8;
 }
@@ -244,7 +249,7 @@ button, input, select, textarea { font-family: inherit; }
    BENEFICIOS
    ========================= */
 .benefits {
-  background: #081522;
+  background: var(--fondo-header);
   border-top: 1px solid var(--borde);
   border-bottom: 1px solid var(--borde);
 }
@@ -266,7 +271,7 @@ button, input, select, textarea { font-family: inherit; }
 .benefit:last-child { border-right: none; }
 .benefit-icon { font-size: 30px; }
 .benefit h3 { font-size: 15px; margin-bottom: 6px; }
-.benefit p { color: #92a3b8; font-size: 13px; line-height: 1.5; }
+.benefit p { color: var(--texto-suave); font-size: 14px; line-height: 1.5; }
 
 /* =========================
    SECCIONES
@@ -291,7 +296,7 @@ button, input, select, textarea { font-family: inherit; }
   line-height: 1.1;
 }
 
-.section-description { color: #98a9bd; margin-top: 15px; line-height: 1.7; }
+.section-description { color: var(--texto-suave); margin-top: 15px; line-height: 1.7; }
 
 .page-header { margin-bottom: 40px; }
 
@@ -321,7 +326,7 @@ button, input, select, textarea { font-family: inherit; }
   display: flex;
   flex-direction: column;
   padding: 28px;
-  background: linear-gradient(145deg, #102238, #0b1828);
+  background: linear-gradient(145deg, #1c3354, #152a44);
   border: 1px solid var(--borde);
   border-radius: 16px;
   transition: 0.25s;
@@ -335,7 +340,7 @@ button, input, select, textarea { font-family: inherit; }
 
 .category-icon { font-size: 38px; margin-bottom: auto; }
 .category-card h3 { font-size: 20px; margin-bottom: 7px; }
-.category-card p { color: var(--texto-suave); font-size: 13px; }
+.category-card p { color: var(--texto-suave); font-size: 14px; }
 
 /* =========================
    PRODUCTOS (TARJETAS)
@@ -376,7 +381,7 @@ button, input, select, textarea { font-family: inherit; }
   height: 300px;
   display: block;
   overflow: hidden;
-  background: #13263c;
+  background: #1b3150;
 }
 
 .product-image img {
@@ -441,8 +446,8 @@ button, input, select, textarea { font-family: inherit; }
 .add-cart:hover { background: var(--azul-hover); }
 
 .add-cart:disabled {
-  background: #1a2d45;
-  color: #6f8197;
+  background: #243c5c;
+  color: #9cadc1;
   cursor: not-allowed;
 }
 
@@ -499,7 +504,7 @@ button, input, select, textarea { font-family: inherit; }
 .cta {
   padding: 85px 0;
   background:
-    radial-gradient(circle at 15% 50%, rgba(22, 140, 255, 0.18), transparent 32%),
+    radial-gradient(circle at 15% 50%, rgba(42, 149, 255, 0.24), transparent 38%),
     var(--fondo);
 }
 
@@ -510,7 +515,7 @@ button, input, select, textarea { font-family: inherit; }
   gap: 40px;
 }
 
-.cta-content p:last-child { margin-top: 12px; color: #98a9bd; }
+.cta-content p:last-child { margin-top: 12px; color: var(--texto-suave); }
 
 /* =========================
    TIENDA (productos.html)
@@ -583,7 +588,7 @@ button, input, select, textarea { font-family: inherit; }
 
 .detail-image {
   min-height: 480px;
-  background: #13263c;
+  background: #1b3150;
   border: 1px solid var(--borde);
   border-radius: 18px;
   overflow: hidden;
@@ -605,7 +610,7 @@ button, input, select, textarea { font-family: inherit; }
 
 .detail-price { margin-top: 18px; font-size: 32px; font-weight: 900; color: var(--azul); }
 
-.detail-description { margin-top: 20px; color: #c4d0df; line-height: 1.8; }
+.detail-description { margin-top: 20px; color: #dbe4ef; line-height: 1.8; }
 
 .detail-meta {
   display: grid;
@@ -625,7 +630,7 @@ button, input, select, textarea { font-family: inherit; }
 }
 
 .detail-meta-item span {
-  color: #71839a;
+  color: #9cadc1;
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
@@ -716,7 +721,7 @@ button, input, select, textarea { font-family: inherit; }
   height: 90px;
   border-radius: 10px;
   overflow: hidden;
-  background: #13263c;
+  background: #1b3150;
 }
 
 .cart-item-image.no-image::after { font-size: 11px; letter-spacing: 2px; }
@@ -724,7 +729,7 @@ button, input, select, textarea { font-family: inherit; }
 .cart-item-image img { width: 100%; height: 100%; object-fit: cover; }
 
 .cart-item-info h3 { font-size: 16px; }
-.cart-item-info p { margin-top: 5px; color: var(--texto-suave); font-size: 13px; }
+.cart-item-info p { margin-top: 5px; color: var(--texto-suave); font-size: 14px; }
 .cart-item-info .draxon-alert { margin-top: 8px; padding: 7px 10px; font-size: 12px; }
 
 .cart-quantity {
@@ -743,7 +748,7 @@ button, input, select, textarea { font-family: inherit; }
   height: 34px;
   border: none;
   border-radius: 7px;
-  background: #13263c;
+  background: #1b3150;
   color: white;
   font-size: 17px;
   font-weight: 800;
@@ -755,7 +760,7 @@ button, input, select, textarea { font-family: inherit; }
 .cart-quantity-button:disabled {
   opacity: 0.35;
   cursor: not-allowed;
-  background: #13263c;
+  background: #1b3150;
 }
 
 .cart-item-total { font-size: 17px; min-width: 110px; text-align: right; }
@@ -810,7 +815,7 @@ button, input, select, textarea { font-family: inherit; }
   display: flex;
   justify-content: space-between;
   margin-bottom: 14px;
-  color: #c4d0df;
+  color: #dbe4ef;
   font-size: 14px;
 }
 
@@ -896,12 +901,12 @@ button, input, select, textarea { font-family: inherit; }
   font-size: 14px;
 }
 
-.checkout-product span { display: block; margin-top: 4px; color: var(--texto-suave); font-size: 12px; }
+.checkout-product span { display: block; margin-top: 4px; color: var(--texto-suave); font-size: 13px; }
 
 .checkout-empty { color: var(--texto-suave); font-size: 14px; }
 .checkout-empty a { color: var(--azul); font-weight: 700; }
 
-.checkout-note { margin-top: 10px; color: #71839a; font-size: 12px; line-height: 1.6; }
+.checkout-note { margin-top: 10px; color: #9cadc1; font-size: 13px; line-height: 1.6; }
 
 .checkout-success {
   margin-top: 22px;
@@ -941,7 +946,7 @@ button, input, select, textarea { font-family: inherit; }
 }
 
 .order-card-header h3 { margin-top: 6px; font-size: 26px; }
-.order-card-header p { margin-top: 5px; color: var(--texto-suave); font-size: 13px; }
+.order-card-header p { margin-top: 5px; color: var(--texto-suave); font-size: 14px; }
 
 .order-status {
   padding: 7px 14px;
@@ -954,7 +959,7 @@ button, input, select, textarea { font-family: inherit; }
 
 .order-grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 30px; }
 .order-grid h4 { margin-bottom: 12px; }
-.order-grid p { color: #c4d0df; font-size: 14px; line-height: 1.7; }
+.order-grid p { color: #dbe4ef; font-size: 14px; line-height: 1.7; }
 
 .order-line {
   display: flex;
@@ -962,7 +967,7 @@ button, input, select, textarea { font-family: inherit; }
   gap: 15px;
   padding: 8px 0;
   font-size: 14px;
-  color: #c4d0df;
+  color: #dbe4ef;
 }
 
 .order-total { margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--borde); color: white; }
@@ -1001,13 +1006,13 @@ button, input, select, textarea { font-family: inherit; }
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #13263c;
+  background: #1b3150;
   border-radius: 12px;
   font-size: 23px;
 }
 
 .contact-card h3 { margin-bottom: 7px; font-size: 18px; }
-.contact-card p { color: var(--texto-suave); font-size: 13px; line-height: 1.6; }
+.contact-card p { color: var(--texto-suave); font-size: 14px; line-height: 1.6; }
 
 .contact-link {
   display: inline-block;
@@ -1027,7 +1032,7 @@ button, input, select, textarea { font-family: inherit; }
 /* =========================
    FOOTER
    ========================= */
-.footer { background: #030810; border-top: 1px solid var(--borde); }
+.footer { background: #08121f; border-top: 1px solid var(--borde); }
 
 .footer-content {
   padding: 55px 0;
@@ -1040,20 +1045,20 @@ button, input, select, textarea { font-family: inherit; }
 .footer-brand p { color: var(--texto-suave); }
 
 .footer-social { display: flex; gap: 15px; margin-top: 18px; }
-.footer-social a { color: var(--texto-suave); font-size: 13px; font-weight: 700; }
+.footer-social a { color: var(--texto-suave); font-size: 14px; font-weight: 700; }
 .footer-social a:hover { color: var(--azul); }
 
 .footer-column { display: flex; flex-direction: column; gap: 10px; }
 .footer-column h4 { margin-bottom: 7px; }
-.footer-column a { color: var(--texto-suave); font-size: 13px; }
+.footer-column a { color: var(--texto-suave); font-size: 14px; }
 .footer-column a:hover { color: var(--azul); }
-.footer-column a.footer-admin { opacity: 0.5; font-size: 12px; }
+.footer-column a.footer-admin { opacity: 0.75; font-size: 12px; }
 
 .footer-bottom {
   padding: 20px 0;
   border-top: 1px solid var(--borde);
-  color: #718095;
-  font-size: 12px;
+  color: #9cadc1;
+  font-size: 13px;
 }
 
 /* =========================
@@ -1101,7 +1106,7 @@ button, input, select, textarea { font-family: inherit; }
    ========================= */
 .checkout-subtitle { margin-top: 30px; font-size: 20px; }
 
-.checkout-pay-note { margin: 8px 0 16px; color: var(--texto-suave); font-size: 13px; line-height: 1.6; }
+.checkout-pay-note { margin: 8px 0 16px; color: var(--texto-suave); font-size: 14px; line-height: 1.6; }
 
 .payment-options {
   display: grid;
@@ -1153,7 +1158,7 @@ button, input, select, textarea { font-family: inherit; }
 .pay-data span { color: var(--texto-suave); }
 .pay-data strong { text-align: right; word-break: break-word; }
 
-.pay-help { margin-top: 12px; color: #c4d0df; font-size: 13px; line-height: 1.6; }
+.pay-help { margin-top: 12px; color: #dbe4ef; font-size: 13px; line-height: 1.6; }
 
 .pay-deadline {
   margin-top: 12px;
