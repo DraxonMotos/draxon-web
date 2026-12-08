@@ -68,11 +68,8 @@
 
       <nav class="admin-tabs">
         <button class="admin-tab active" data-tab="resumen">Resumen</button>
-        <button class="admin-tab" data-tab="productos">Productos</button>
-        <button class="admin-tab" data-tab="movimientos">Movimientos</button>
-        <button class="admin-tab" data-tab="pedidos">Pedidos</button>
+        <button class="admin-tab" data-tab="inventario">Inventario y pedidos</button>
         <button class="admin-tab" data-tab="contabilidad">Contabilidad y nómina</button>
-        <button class="admin-tab" data-tab="datos">Exportar</button>
       </nav>
 
       <div class="admin-header-actions">
@@ -91,20 +88,46 @@
 
         <div class="admin-columns">
           <div class="admin-card">
-            <h2>⚠ Stock bajo</h2>
+            <div class="cont-titulo-acciones">
+              <h2>⚠ Stock bajo</h2>
+              <button class="admin-mini" data-ir="inventario:productos">Ver inventario</button>
+            </div>
             <div id="low-stock-list"></div>
           </div>
           <div class="admin-card">
-            <h2>Pedidos por atender</h2>
+            <div class="cont-titulo-acciones">
+              <h2>Pedidos por atender</h2>
+              <button class="admin-mini" data-ir="inventario:pedidos">Ver pedidos</button>
+            </div>
             <div id="pending-orders-list"></div>
           </div>
         </div>
       </section>
 
-      <!-- ===== PRODUCTOS ===== -->
-      <section class="admin-panel" id="tab-productos">
+      <!-- ===== INVENTARIO Y PEDIDOS ===== -->
+      <section class="admin-panel" id="tab-inventario">
         <div class="admin-panel-header">
-          <h1>Productos</h1>
+          <h1>Inventario y pedidos</h1>
+        </div>
+
+        <div class="cont-layout">
+          <nav class="cont-menu" id="inv-menu">
+          <span class="cont-menu-grupo">Productos</span>
+          <button class="cont-menu-item active" data-pagina="productos">Lista de productos</button>
+          <span class="cont-menu-grupo">Movimientos</span>
+          <button class="cont-menu-item" data-pagina="movimiento">Registrar movimiento</button>
+          <button class="cont-menu-item" data-pagina="movimientos">Historial de movimientos</button>
+          <button class="cont-menu-item" data-ir="contabilidad:compra">Compra a proveedor ↗</button>
+          <span class="cont-menu-grupo">Pedidos</span>
+          <button class="cont-menu-item" data-pagina="pedidos">Pedidos de la tienda online</button>
+          <span class="cont-menu-grupo">Datos</span>
+          <button class="cont-menu-item" data-pagina="exportar">Exportar y copias</button>
+          </nav>
+
+          <div class="cont-contenido">
+          <div class="cont-pagina active" data-pagina="productos">
+        <div class="cont-titulo-acciones" id="inv-productos-cabecera">
+          <h2>Productos</h2>
           <button class="btn btn-primary" id="new-product">+ Nuevo producto</button>
         </div>
 
@@ -196,12 +219,9 @@
             </table>
           </div>
         </div>
-      </section>
+          </div>
 
-      <!-- ===== MOVIMIENTOS ===== -->
-      <section class="admin-panel" id="tab-movimientos">
-        <h1>Movimientos de inventario</h1>
-
+          <div class="cont-pagina" data-pagina="movimiento">
         <form class="admin-card admin-form" id="movement-form">
           <h2>Registrar movimiento</h2>
           <div class="admin-form-grid">
@@ -237,7 +257,14 @@
           </div>
         </form>
 
+          </div>
+
+          <div class="cont-pagina" data-pagina="movimientos">
         <div class="admin-card">
+          <div class="cont-titulo-acciones">
+            <h2>Historial de movimientos</h2>
+            <button type="button" class="btn btn-primary" data-ir="movimiento">+ Registrar movimiento</button>
+          </div>
           <div class="admin-toolbar">
             <select id="movement-filter-product"></select>
             <select id="movement-filter-type">
@@ -264,22 +291,46 @@
             </table>
           </div>
         </div>
-      </section>
+          </div>
 
-      <!-- ===== PEDIDOS ===== -->
-      <section class="admin-panel" id="tab-pedidos">
-        <h1>Pedidos</h1>
+          <div class="cont-pagina" data-pagina="pedidos">
         <div class="admin-card">
+          <h2>Pedidos de la tienda online</h2>
           <div class="admin-toolbar">
             <input type="search" id="order-admin-search" placeholder="Buscar por número DRX o cliente...">
             <select id="order-admin-filter"></select>
           </div>
           <div id="orders-list"></div>
         </div>
+          </div>
+
+          <div class="cont-pagina" data-pagina="exportar">
+        <div class="admin-columns">
+          <div class="admin-card">
+            <h2>Descargar en Excel (CSV)</h2>
+            <p class="admin-hint">Se abren directamente en Excel o Google Sheets.</p>
+            <div class="admin-buttons">
+              <button class="btn btn-secondary" data-export="inventario">Inventario</button>
+              <button class="btn btn-secondary" data-export="movimientos">Movimientos</button>
+              <button class="btn btn-secondary" data-export="pedidos">Pedidos</button>
+            </div>
+          </div>
+
+          <div class="admin-card">
+            <h2>Copia de seguridad</h2>
+            <p class="admin-hint">
+              Los datos viven en Supabase. Esta copia descarga inventario,
+              movimientos y pedidos en un archivo, por si acaso.
+            </p>
+            <div class="admin-buttons">
+              <button class="btn btn-primary" id="backup-download">Descargar copia</button>
+            </div>
+          </div>
+        </div>
+          </div>
+          </div>
+        </div>
       </section>
-
-      <!-- ===== FACTURACIÓN (mostrador) ===== -->
-
 
       <!-- ===== CONTABILIDAD ===== -->
       <section class="admin-panel" id="tab-contabilidad">
@@ -298,6 +349,8 @@
           <span class="cont-menu-grupo">Ventas</span>
           <button class="cont-menu-item" data-pagina="venta">Registrar venta</button>
           <button class="cont-menu-item" data-pagina="ventas">Registro de ventas</button>
+          <button class="cont-menu-item" data-pagina="autorizaciones">Descuentos autorizados</button>
+          <button class="cont-menu-item" data-pagina="precios">Lista de precios</button>
           <span class="cont-menu-grupo">Compras</span>
           <button class="cont-menu-item" data-pagina="compra">Registrar compra</button>
           <button class="cont-menu-item" data-pagina="compras">Registro de compras</button>
@@ -352,13 +405,26 @@
 
           <div class="admin-table-wrap cont-items">
             <table class="admin-table">
-              <thead><tr><th>Línea</th><th>Descripción</th><th>Cant.</th><th>Precio unit. sin impuesto</th><th>Impuesto</th><th class="num">Total</th><th></th></tr></thead>
+              <thead><tr><th>Producto o servicio</th><th>Cant.</th><th class="num">Precio unit.</th><th>Impuesto</th><th class="num">Total</th><th></th></tr></thead>
               <tbody id="cont-items"></tbody>
             </table>
           </div>
           <div class="admin-buttons">
             <button type="button" class="btn btn-secondary" id="cont-agregar-item">+ Agregar ítem</button>
           </div>
+          <p class="admin-hint">Los precios salen de la lista (impuesto incluido) y no se pueden cambiar aquí.
+            Productos: Inventario → Productos. Servicios: <button type="button" class="cont-enlace" data-ir="precios">Lista de precios</button>.</p>
+
+          <div class="cont-descuento">
+            <label for="cont-codigo">¿Descuento? Código de autorización</label>
+            <div class="cont-descuento-fila">
+              <input type="text" id="cont-codigo" placeholder="DSC-XXXXXX" autocomplete="off">
+              <button type="button" class="btn btn-secondary" id="cont-aplicar-codigo">Aplicar</button>
+              <button type="button" class="admin-mini" id="cont-quitar-codigo" hidden>Quitar</button>
+            </div>
+            <div id="cont-codigo-info"></div>
+          </div>
+
           <div class="cont-totales" id="cont-totales"></div>
           <div id="cont-factura-msg"></div>
           <div class="admin-form-actions">
@@ -380,16 +446,111 @@
               <option value="pendiente">Sin CUFE</option>
               <option value="mostrador">Mostrador</option>
               <option value="online">Tienda online</option>
+              <option value="descuento">Con descuento</option>
+              <option value="anulada">Anuladas</option>
             </select>
           </div>
           <div class="admin-table-wrap">
             <table class="admin-table">
-              <thead><tr><th>Número</th><th>Fecha</th><th>Origen</th><th>Cliente</th><th class="num">Subtotal</th><th class="num">Impuestos</th><th class="num">Total</th><th>DIAN</th><th class="actions"></th></tr></thead>
+              <thead><tr><th>Número</th><th>Fecha</th><th>Origen</th><th>Cliente</th><th class="num">Descuento</th><th class="num">Impuestos</th><th class="num">Total</th><th>Estado</th><th class="actions"></th></tr></thead>
               <tbody id="cont-tabla-facturas"></tbody>
             </table>
           </div>
           <div class="admin-buttons">
             <button class="btn btn-secondary" id="cont-csv-facturas">Descargar ventas (CSV)</button>
+          </div>
+        </div>
+          </div>
+
+          <div class="cont-pagina" data-pagina="autorizaciones">
+        <form class="admin-card admin-form" id="cont-form-autorizacion">
+          <h2>Autorizar un descuento</h2>
+          <p class="admin-hint">Genera un código de un solo uso. Quien vende lo escribe en "Registrar venta" y queda la nota:
+            quién lo autorizó, el motivo, quién lo usó y en qué venta. Sin código no hay descuento.</p>
+          <div class="admin-form-grid">
+            <div class="form-group"><label>Tipo *</label>
+              <select name="tipo">
+                <option value="porcentaje">Porcentaje (%)</option>
+                <option value="valor">Valor fijo ($)</option>
+              </select>
+            </div>
+            <div class="form-group"><label id="cont-aut-valor-label">Porcentaje (máx. 50) *</label><input type="number" name="valor" min="1" step="1" required></div>
+            <div class="form-group"><label>Vigencia</label>
+              <select name="horas">
+                <option value="2">2 horas</option>
+                <option value="24" selected>Hoy y mañana (24 h)</option>
+                <option value="72">3 días</option>
+                <option value="168">1 semana</option>
+              </select>
+            </div>
+            <div class="form-group form-full"><label>Motivo *</label><input type="text" name="motivo" required maxlength="300" placeholder="Cliente frecuente, producto con detalle, cortesía de inauguración..."></div>
+          </div>
+          <div id="cont-autorizacion-msg"></div>
+          <div class="admin-form-actions">
+            <button type="submit" class="btn btn-primary">Generar código</button>
+          </div>
+        </form>
+
+        <div class="admin-card">
+          <h2>Códigos de descuento</h2>
+          <div class="admin-toolbar">
+            <select id="cont-filtro-autorizacion">
+              <option value="">Todos</option>
+              <option value="Disponible">Disponibles</option>
+              <option value="Usada">Usados</option>
+              <option value="Anulada">Anulados</option>
+              <option value="Vencido">Vencidos</option>
+            </select>
+          </div>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Código</th><th>Descuento</th><th>Motivo</th><th>Autorizó</th><th>Vence</th><th>Estado</th><th>Usado en</th><th class="actions"></th></tr></thead>
+              <tbody id="cont-tabla-autorizaciones"></tbody>
+            </table>
+          </div>
+        </div>
+          </div>
+
+          <div class="cont-pagina" data-pagina="precios">
+        <form class="admin-card admin-form" id="cont-form-servicio">
+          <h2 id="cont-titulo-servicio">Nuevo servicio</h2>
+          <p class="admin-hint">Servicios de lavado, café y otros que no son productos del inventario.
+            El precio es el que paga el cliente, con impuesto incluido. Los precios de los productos
+            se cambian en <button type="button" class="cont-enlace" data-ir="inventario:productos">Inventario → Productos</button>.</p>
+          <input type="hidden" name="idServicio">
+          <div class="admin-form-grid">
+            <div class="form-group"><label>Nombre *</label><input type="text" name="nombre" required maxlength="120" placeholder="Lavado completo moto"></div>
+            <div class="form-group"><label>Línea *</label>
+              <select name="linea">
+                <option value="lavado">Lavado de motos</option>
+                <option value="cafe">Café bar</option>
+                <option value="tienda">Tienda (otro servicio)</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Precio al público (COP) *</label><input type="number" name="precio" min="1" step="1" required></div>
+            <div class="form-group"><label>Impuesto incluido</label>
+              <select name="impuesto">
+                <option value="IVA19">IVA 19 %</option>
+                <option value="INC8">Impoconsumo 8 %</option>
+                <option value="IVA5">IVA 5 %</option>
+                <option value="EXCLUIDO">Excluido / exento</option>
+              </select>
+            </div>
+          </div>
+          <div id="cont-servicio-msg"></div>
+          <div class="admin-form-actions">
+            <button type="submit" class="btn btn-primary">Guardar servicio</button>
+            <button type="reset" class="btn btn-secondary">Limpiar</button>
+          </div>
+        </form>
+
+        <div class="admin-card">
+          <h2>Lista de precios</h2>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Servicio / producto</th><th>Línea</th><th class="num">Precio</th><th>Impuesto</th><th class="actions"></th></tr></thead>
+              <tbody id="cont-tabla-servicios"></tbody>
+            </table>
           </div>
         </div>
           </div>
@@ -705,33 +866,6 @@
         </div>
       </section>
 
-      <!-- ===== EXPORTAR ===== -->
-      <section class="admin-panel" id="tab-datos">
-        <h1>Exportar y copias de seguridad</h1>
-
-        <div class="admin-columns">
-          <div class="admin-card">
-            <h2>Descargar en Excel (CSV)</h2>
-            <p class="admin-hint">Se abren directamente en Excel o Google Sheets.</p>
-            <div class="admin-buttons">
-              <button class="btn btn-secondary" data-export="inventario">Inventario</button>
-              <button class="btn btn-secondary" data-export="movimientos">Movimientos</button>
-              <button class="btn btn-secondary" data-export="pedidos">Pedidos</button>
-            </div>
-          </div>
-
-          <div class="admin-card">
-            <h2>Copia de seguridad</h2>
-            <p class="admin-hint">
-              Los datos viven en Supabase. Esta copia descarga inventario,
-              movimientos y pedidos en un archivo, por si acaso.
-            </p>
-            <div class="admin-buttons">
-              <button class="btn btn-primary" id="backup-download">Descargar copia</button>
-            </div>
-          </div>
-        </div>
-      </section>
 
     </main>
   </div>

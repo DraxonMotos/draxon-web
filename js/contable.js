@@ -1,7 +1,8 @@
 /* ======================================================
    DRAXON MOTOS - contable.js
-   Pestañas Facturación, Nómina y Contabilidad del panel.
-   Datos en Supabase (supabase/05-contabilidad-y-nomina.sql).
+   Pestaña "Contabilidad y nómina" del panel (menú lateral).
+   Datos en Supabase (scripts 05 a 08). Ventas con precios fijos
+   de la lista y descuentos solo con código de autorización (08).
    Depende de: store.js (Inventario.rpc), parametros.js,
    puc.js y nomina.js. Va DESPUÉS de admin.js.
    ====================================================== */
@@ -53,6 +54,8 @@
   let asientos = [];
   let compras = [];
   let proveedores = [];
+  let servicios = [];
+  let autorizaciones = [];
   let cargado = false;
   let reporte = "diario";
 
@@ -67,6 +70,7 @@
         compras = [];
         mensaje(el("cont-compra-msg"), "Falta correr supabase/06-compras-a-proveedores.sql en Supabase.", "warning");
       }
+      await Promise.all([cargarServicios(), cargarAutorizaciones()]);
       try {
         proveedores = await rpc("admin_cont_listar_proveedores");
       } catch (error) {
@@ -109,73 +113,150 @@
   el("admin-refresh").addEventListener("click", () => { if (cargado) cargarTodo(); });
 
   /* =========================
-     FACTURACIÓN (mostrador)
+     FACTURACIÓN (mostrador) · precios fijos de la lista
      ========================= */
   const formFactura = el("cont-form-factura");
   const cuerpoItems = el("cont-items");
+  let codigoAplicado = null;   // {codigo, tipo, valor, motivo, creadoPor}
 
-  const cuentaPorPago = {
-    "Contado-Efectivo": "110505",
-    "Contado-Transferencia": "111010",
-    "Contado-Tarjeta": "111005",
-    "Credito": "130505"
-  };
+  // Catálogo vendible: productos del inventario + servicios de la lista de precios
+  function catalogo() {
+    const productos = Inventario.obtenerProductos()
+      .filter(p => p.activo !== false && p.precio > 0)
+      .map(p => ({
+        clave: "producto:" + p.id, tipo: "producto", id: p.id, nombre: p.nombre,
+        linea: "tienda", impuesto: "IVA19", precio: p.precio,
+        disponible: Math.max(0, p.stock - (p.reservado || 0))
+      }));
+    const lista = servicios.map(s => ({
+      clave: "servicio:" + s.id, tipo: "servicio", id: s.id, nombre: s.nombre,
+      linea: s.linea, impuesto: s.impuesto, precio: Number(s.precio)
+    }));
+    return { productos, servicios: lista, todos: productos.concat(lista) };
+  }
+
+  function opcionesVenta() {
+    const c = catalogo();
+    const grupo = (titulo, items) => items.length ? `<optgroup label="${limpiar(titulo)}">${items.map(i =>
+      `<option value="${i.clave}" ${i.tipo === "producto" && !i.disponible ? "disabled" : ""}>${limpiar(i.nombre)} · ${pesos(i.precio)}${
+        i.tipo === "producto" ? " · " + (i.disponible ? i.disponible + " disp." : "agotado") : ""}</option>`).join("")}</optgroup>` : "";
+    return `<option value="">Elige...</option>` +
+      grupo("Lavado", c.servicios.filter(s => s.linea === "lavado")) +
+      grupo("Café bar", c.servicios.filter(s => s.linea === "cafe")) +
+      grupo("Otros servicios", c.servicios.filter(s => s.linea === "tienda")) +
+      grupo("Productos de la tienda", c.productos);
+  }
 
   function agregarItem() {
-    const lineas = Object.entries(PARAMETROS.lineasNegocio)
-      .map(([k, v]) => `<option value="${k}">${limpiar(v.nombre)}</option>`).join("");
-    const impuestos = Object.entries(PARAMETROS.impuestos)
-      .map(([k, v]) => `<option value="${k}">${limpiar(v.nombre)}</option>`).join("");
     const tr = document.createElement("tr");
     tr.innerHTML = `
-      <td><select class="i-linea">${lineas}</select></td>
-      <td><input type="text" class="i-desc" placeholder="Guantes, lavado full, café..."></td>
-      <td><input type="number" class="i-cant" value="1" min="0.01" step="0.01"></td>
-      <td><input type="number" class="i-precio" value="0" min="0" step="1"></td>
-      <td><select class="i-imp">${impuestos}</select></td>
+      <td><select class="i-item">${opcionesVenta()}</select></td>
+      <td><input type="number" class="i-cant" value="1" min="1" step="1"></td>
+      <td class="num i-precio">—</td>
+      <td class="i-imp">—</td>
       <td class="num i-total">$ 0</td>
       <td><button type="button" class="admin-mini cont-quitar" title="Quitar">✕</button></td>`;
-    const sugerir = () => {
-      tr.querySelector(".i-imp").value = PARAMETROS.lineasNegocio[tr.querySelector(".i-linea").value].impuesto;
-    };
-    tr.querySelector(".i-linea").addEventListener("change", () => { sugerir(); calcularFactura(); });
-    sugerir();
     cuerpoItems.appendChild(tr);
   }
 
-  function leerItems() {
-    return [...cuerpoItems.querySelectorAll("tr")].map(tr => {
-      const cantidad = Number(tr.querySelector(".i-cant").value) || 0;
-      const precio = Number(tr.querySelector(".i-precio").value) || 0;
-      const impuesto = tr.querySelector(".i-imp").value;
-      const base = Math.round(cantidad * precio);
-      const valorImpuesto = Math.round(base * PARAMETROS.impuestos[impuesto].tasa);
-      return {
-        linea: tr.querySelector(".i-linea").value,
-        descripcion: tr.querySelector(".i-desc").value.trim(),
-        cantidad, precio, impuesto, base, valorImpuesto, total: base + valorImpuesto, fila: tr
-      };
+  // Al cambiar productos o servicios, refresca las opciones sin perder lo elegido
+  function refrescarOpcionesVenta() {
+    cuerpoItems.querySelectorAll(".i-item").forEach(sel => {
+      const valor = sel.value;
+      sel.innerHTML = opcionesVenta();
+      sel.value = valor;
     });
   }
 
-  function totalesDe(items) {
-    const subtotal = items.reduce((s, i) => s + i.base, 0);
+  function leerItems() {
+    const c = catalogo();
+    return [...cuerpoItems.querySelectorAll("tr")].map(tr => {
+      const item = c.todos.find(i => i.clave === tr.querySelector(".i-item").value);
+      const cantidad = Math.max(0, Math.floor(Number(tr.querySelector(".i-cant").value) || 0));
+      return { item, cantidad, bruto: item ? item.precio * cantidad : 0, fila: tr };
+    });
+  }
+
+  // Igual que la base de datos: reparte el descuento y saca el impuesto incluido
+  function calcularVenta(items) {
+    const validos = items.filter(i => i.item && i.cantidad > 0);
+    const bruto = validos.reduce((s, i) => s + i.bruto, 0);
+    let descuento = 0;
+    if (codigoAplicado) {
+      descuento = codigoAplicado.tipo === "porcentaje"
+        ? Math.round(bruto * Number(codigoAplicado.valor) / 100)
+        : Math.min(Number(codigoAplicado.valor), bruto);
+    }
+    let restante = descuento, subtotal = 0;
     const porImpuesto = {};
-    items.forEach(i => { if (i.valorImpuesto > 0) porImpuesto[i.impuesto] = (porImpuesto[i.impuesto] || 0) + i.valorImpuesto; });
-    const impuestos = Object.values(porImpuesto).reduce((s, v) => s + v, 0);
-    return { subtotal, porImpuesto, impuestos, total: subtotal + impuestos };
+    validos.forEach((i, n) => {
+      const d = n === validos.length - 1 ? restante : Math.round(descuento * i.bruto / (bruto || 1));
+      restante -= d;
+      const total = i.bruto - d;
+      const base = Math.round(total / (1 + PARAMETROS.impuestos[i.item.impuesto].tasa));
+      subtotal += base;
+      if (total - base > 0) porImpuesto[i.item.impuesto] = (porImpuesto[i.item.impuesto] || 0) + total - base;
+    });
+    return { validos, bruto, descuento, subtotal, porImpuesto, total: bruto - descuento };
   }
 
   function calcularFactura() {
     const items = leerItems();
-    items.forEach(i => (i.fila.querySelector(".i-total").textContent = pesos(i.total)));
-    const t = totalesDe(items);
+    items.forEach(i => {
+      i.fila.querySelector(".i-precio").textContent = i.item ? pesos(i.item.precio) : "—";
+      i.fila.querySelector(".i-imp").textContent = i.item ? PARAMETROS.impuestos[i.item.impuesto].nombre : "—";
+      i.fila.querySelector(".i-total").textContent = pesos(i.bruto);
+    });
+    const t = calcularVenta(items);
     el("cont-totales").innerHTML = `
-      <div><span>Subtotal</span><strong>${pesos(t.subtotal)}</strong></div>
+      ${t.descuento ? `<div><span>Precio de lista</span><strong>${pesos(t.bruto)}</strong></div>
+        <div class="cont-desc-linea"><span>Descuento ${limpiar(codigoAplicado.codigo)}</span><strong>− ${pesos(t.descuento)}</strong></div>` : ""}
+      <div><span>Base sin impuestos</span><strong>${pesos(t.subtotal)}</strong></div>
       ${Object.entries(t.porImpuesto).map(([k, v]) =>
-        `<div><span>${limpiar(PARAMETROS.impuestos[k].nombre)}</span><strong>${pesos(v)}</strong></div>`).join("")}
-      <div class="cont-gran-total"><span>Total</span><strong>${pesos(t.total)}</strong></div>`;
+        `<div><span>${limpiar(PARAMETROS.impuestos[k].nombre)} incluido</span><strong>${pesos(v)}</strong></div>`).join("")}
+      <div class="cont-gran-total"><span>Total a cobrar</span><strong>${pesos(t.total)}</strong></div>`;
   }
+
+  function pintarCodigo() {
+    const info = el("cont-codigo-info");
+    el("cont-quitar-codigo").hidden = !codigoAplicado;
+    el("cont-codigo").readOnly = Boolean(codigoAplicado);
+    info.innerHTML = codigoAplicado
+      ? `<div class="draxon-alert draxon-alert-success">✓ ${limpiar(codigoAplicado.codigo)}: ${
+          codigoAplicado.tipo === "porcentaje" ? Number(codigoAplicado.valor) + " %" : pesos(codigoAplicado.valor)
+        } de descuento · ${limpiar(codigoAplicado.motivo)} · autorizó ${limpiar(codigoAplicado.creadoPor || "")}</div>`
+      : "";
+  }
+
+  el("cont-aplicar-codigo").addEventListener("click", async () => {
+    const codigo = el("cont-codigo").value.trim();
+    if (!codigo) return mensaje(el("cont-codigo-info"), "Escribe el código que te dieron.", "warning");
+    try {
+      codigoAplicado = await rpc("admin_cont_revisar_codigo", { p_codigo: codigo });
+      el("cont-codigo").value = codigoAplicado.codigo;
+      pintarCodigo();
+      calcularFactura();
+    } catch (error) {
+      codigoAplicado = null;
+      pintarCodigo();
+      mensaje(el("cont-codigo-info"), error.message, "warning");
+      calcularFactura();
+    }
+  });
+
+  // Enter en el código lo aplica (no guarda la venta)
+  el("cont-codigo").addEventListener("keydown", e => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    if (!codigoAplicado) el("cont-aplicar-codigo").click();
+  });
+
+  el("cont-quitar-codigo").addEventListener("click", () => {
+    codigoAplicado = null;
+    el("cont-codigo").value = "";
+    pintarCodigo();
+    calcularFactura();
+  });
 
   el("cont-agregar-item").addEventListener("click", () => { agregarItem(); calcularFactura(); });
   cuerpoItems.addEventListener("input", calcularFactura);
@@ -190,25 +271,10 @@
   formFactura.addEventListener("submit", async e => {
     e.preventDefault();
     const d = datosDe(formFactura);
-    const items = leerItems().filter(i => i.descripcion && i.base > 0);
-    if (!items.length) return mensaje(el("cont-factura-msg"), "Agrega al menos un ítem con descripción y precio.", "warning");
-
-    // Precios sospechosos (ej. escribir 6 en vez de 6000)
-    const raros = items.filter(i => i.precio < 500);
-    if (raros.length && !confirm("Revisa el precio: " + raros.map(i => i.descripcion + " a " + pesos(i.precio)).join(", ") +
-        ".\n¿De verdad es ese valor? (Escribe el precio completo, sin puntos: 60000)")) return;
-
-    const t = totalesDe(items);
-    const lineas = [{ cuenta: cuentaPorPago[d.formaPago], detalle: "Cobro venta mostrador", debito: t.total, credito: 0 }];
-    const porIngreso = {};
-    items.forEach(i => {
-      const cuenta = PARAMETROS.lineasNegocio[i.linea].cuenta;
-      porIngreso[cuenta] = (porIngreso[cuenta] || 0) + i.base;
-    });
-    Object.entries(porIngreso).forEach(([cuenta, valor]) =>
-      lineas.push({ cuenta, detalle: "Ingreso " + nombreCuenta(cuenta), debito: 0, credito: valor }));
-    Object.entries(t.porImpuesto).forEach(([imp, valor]) =>
-      lineas.push({ cuenta: PARAMETROS.impuestos[imp].cuenta, detalle: PARAMETROS.impuestos[imp].nombre, debito: 0, credito: valor }));
+    const t = calcularVenta(leerItems());
+    if (!t.validos.length) return mensaje(el("cont-factura-msg"), "Elige al menos un producto o servicio.", "warning");
+    const sinStock = t.validos.find(i => i.item.tipo === "producto" && i.cantidad > i.item.disponible);
+    if (sinStock) return mensaje(el("cont-factura-msg"), "Solo hay " + sinStock.item.disponible + " und de " + sinStock.item.nombre + ".", "warning");
 
     const boton = formFactura.querySelector("[type=submit]");
     boton.disabled = true;
@@ -217,24 +283,25 @@
         p: {
           fecha: d.fecha,
           formaPago: d.formaPago,
+          codigo: codigoAplicado ? codigoAplicado.codigo : "",
           cliente: {
             tipoDoc: d.clienteTipoDoc,
             doc: d.clienteDoc || "222222222222",
             nombre: d.clienteNombre || "Consumidor final",
             correo: d.clienteCorreo
           },
-          items: items.map(({ fila, ...resto }) => resto),
-          subtotal: t.subtotal, impuestos: t.impuestos, total: t.total,
-          lineas
+          items: t.validos.map(i => ({ tipo: i.item.tipo, id: i.item.id, cantidad: i.cantidad }))
         }
       });
       formFactura.reset();
       formFactura.elements.fecha.value = hoy();
+      codigoAplicado = null;
+      pintarCodigo();
       cuerpoItems.innerHTML = "";
       agregarItem();
       calcularFactura();
-      mensaje(el("cont-factura-msg"), "Venta " + factura.numero + " guardada y contabilizada.");
-      await cargarTodo();
+      mensaje(el("cont-factura-msg"), "Venta " + factura.numero + " por " + pesos(factura.total) + " guardada y contabilizada.");
+      await Promise.all([cargarTodo(), Inventario.adminCargar().then(() => refrescarTodo()).catch(() => {})]);
     } catch (error) {
       mensaje(el("cont-factura-msg"), error.message, "warning");
     } finally {
@@ -247,28 +314,39 @@
     const filtro = el("cont-filtro-factura").value;
     const lista = datos.facturas.filter(f => {
       if (filtro === "pendiente" && (f.cufe || f.estado === "Anulada")) return false;
+      if (filtro === "anulada" && f.estado !== "Anulada") return false;
+      if (filtro === "descuento" && !(Number(f.descuento) > 0)) return false;
       if (["mostrador", "online"].includes(filtro) && f.origen !== filtro) return false;
       return !texto || (f.numero + " " + (f.cliente?.nombre || "")).toLowerCase().includes(texto);
     });
 
     el("cont-tabla-facturas").innerHTML = lista.map(f => {
       let dian = f.cufe
-        ? `<span class="badge in" title="${limpiar(f.cufe)}">Emitida</span>`
+        ? `<span class="badge in" title="${limpiar(f.cufe)}">Emitida DIAN</span>`
         : `<span class="badge low">Sin CUFE</span>`;
       if (f.estado === "Anulada") dian = `<span class="badge out">Anulada</span>`;
+      const aut = f.autorizacion_id && autorizaciones.find(a => a.id === f.autorizacion_id);
+      const notas = [];
+      if (Number(f.descuento) > 0) notas.push("Descuento " + (aut ? aut.codigo + " · " + aut.motivo : "con código"));
+      if (f.estado === "Anulada") notas.push("Anulada: " + (f.anulada_motivo || ""));
+      const detalle = [
+        f.vendido_por && "Registró: " + f.vendido_por,
+        aut && "Autorizó el descuento: " + aut.creado_por,
+        f.estado === "Anulada" && "Anuló: " + (f.anulada_por || "—")
+      ].filter(Boolean).join("\n");
       return `
         <tr>
           <td class="mono">${limpiar(f.numero)}</td>
           <td>${limpiar(f.fecha)}</td>
           <td>${f.origen === "online" ? "Tienda online" : "Mostrador"}</td>
-          <td>${limpiar(f.cliente?.nombre || "")}</td>
-          <td class="num">${pesos(f.subtotal)}</td>
+          <td title="${limpiar(detalle)}">${limpiar(f.cliente?.nombre || "")}${notas.length ? `<div class="cont-nota">${notas.map(limpiar).join("<br>")}</div>` : ""}</td>
+          <td class="num">${Number(f.descuento) > 0 ? "− " + pesos(f.descuento) : "—"}</td>
           <td class="num">${pesos(f.impuestos)}</td>
           <td class="num"><strong>${pesos(f.total)}</strong></td>
           <td>${dian}</td>
           <td class="actions">
-            <button class="admin-mini" data-cufe="${f.id}">${f.cufe ? "Ver CUFE" : "Pegar CUFE"}</button>
-            ${f.origen === "mostrador" && !f.cufe ? `<button class="admin-mini" data-borrar-factura="${f.id}">Eliminar</button>` : ""}
+            ${f.estado === "Anulada" ? "" : `<button class="admin-mini" data-cufe="${f.id}">${f.cufe ? "Ver CUFE" : "Pegar CUFE"}</button>`}
+            ${f.origen === "mostrador" && !f.cufe && f.estado !== "Anulada" ? `<button class="admin-mini" data-anular-factura="${f.id}">Anular</button>` : ""}
           </td>
         </tr>`;
     }).join("") || `<tr><td colspan="9" class="admin-empty">No hay ventas registradas.</td></tr>`;
@@ -279,7 +357,7 @@
 
   el("cont-tabla-facturas").addEventListener("click", async e => {
     const btnCufe = e.target.closest("[data-cufe]");
-    const btnBorrar = e.target.closest("[data-borrar-factura]");
+    const btnAnular = e.target.closest("[data-anular-factura]");
     try {
       if (btnCufe) {
         const f = datos.facturas.find(x => String(x.id) === btnCufe.dataset.cufe);
@@ -288,11 +366,14 @@
         await rpc("admin_cont_registrar_codigo", { p_tipo: "factura", p_id: f.id, p_codigo: codigo });
         await cargarTodo();
       }
-      if (btnBorrar) {
-        const f = datos.facturas.find(x => String(x.id) === btnBorrar.dataset.borrarFactura);
-        if (!confirm("¿Eliminar la venta " + f.numero + " y su asiento contable?")) return;
-        await rpc("admin_cont_eliminar", { p_tipo: "factura", p_id: f.id });
-        await cargarTodo();
+      if (btnAnular) {
+        const f = datos.facturas.find(x => String(x.id) === btnAnular.dataset.anularFactura);
+        const motivo = prompt("Anular la venta " + f.numero + " por " + pesos(f.total) +
+          ".\nSe devuelve el stock y se reversa el asiento. La venta queda en el registro como Anulada.\n\nMotivo de la anulación:");
+        if (motivo === null) return;
+        if (!motivo.trim()) return alert("Escribe el motivo para poder anular.");
+        await rpc("admin_cont_anular_venta", { p_id: f.id, p_motivo: motivo.trim() });
+        await Promise.all([cargarTodo(), Inventario.adminCargar().then(() => refrescarTodo()).catch(() => {})]);
       }
     } catch (error) {
       alert(error.message);
@@ -300,12 +381,175 @@
   });
 
   el("cont-csv-facturas").addEventListener("click", () => {
-    const filas = [["Número", "Fecha", "Origen", "Forma de pago", "Tipo doc", "Documento", "Cliente", "Correo", "Subtotal", "Impuestos", "Total", "Estado", "CUFE"]];
-    datos.facturas.forEach(f => filas.push([
-      f.numero, f.fecha, f.origen, f.forma_pago, f.cliente?.tipoDoc || "", f.cliente?.doc || "",
-      f.cliente?.nombre || "", f.cliente?.correo || "", f.subtotal, f.impuestos, f.total, f.estado, f.cufe
-    ]));
+    const filas = [["Número", "Fecha", "Origen", "Forma de pago", "Tipo doc", "Documento", "Cliente", "Correo", "Subtotal", "Impuestos", "Descuento", "Código descuento", "Total", "Estado", "Motivo anulación", "Registró", "CUFE"]];
+    datos.facturas.forEach(f => {
+      const aut = f.autorizacion_id && autorizaciones.find(a => a.id === f.autorizacion_id);
+      filas.push([
+        f.numero, f.fecha, f.origen, f.forma_pago, f.cliente?.tipoDoc || "", f.cliente?.doc || "",
+        f.cliente?.nombre || "", f.cliente?.correo || "", f.subtotal, f.impuestos, f.descuento || 0,
+        aut ? aut.codigo : "", f.total, f.estado, f.anulada_motivo || "", f.vendido_por || "", f.cufe
+      ]);
+    });
     bajarCSV("draxon-ventas-" + hoy() + ".csv", filas);
+  });
+
+  /* =========================
+     DESCUENTOS AUTORIZADOS
+     ========================= */
+  const formAut = el("cont-form-autorizacion");
+
+  formAut.elements.tipo.addEventListener("change", () => {
+    el("cont-aut-valor-label").textContent = formAut.elements.tipo.value === "porcentaje" ? "Porcentaje (máx. 50) *" : "Valor en pesos *";
+  });
+
+  formAut.addEventListener("submit", async e => {
+    e.preventDefault();
+    const d = datosDe(formAut);
+    try {
+      const a = await rpc("admin_cont_crear_autorizacion", {
+        p: { tipo: d.tipo, valor: Number(d.valor), motivo: d.motivo, horas: Number(d.horas) }
+      });
+      formAut.reset();
+      el("cont-aut-valor-label").textContent = "Porcentaje (máx. 50) *";
+      el("cont-autorizacion-msg").innerHTML = `<div class="draxon-alert draxon-alert-success cont-codigo-nuevo">
+        Código generado: <strong class="mono">${limpiar(a.codigo)}</strong>
+        (${a.tipo === "porcentaje" ? Number(a.valor) + " %" : pesos(a.valor)}, un solo uso, vence ${limpiar(fechaHora(a.vence))}).
+        Dáselo a quien va a registrar la venta.</div>`;
+      await cargarAutorizaciones();
+    } catch (error) {
+      mensaje(el("cont-autorizacion-msg"), error.message, "warning");
+    }
+  });
+
+  const fechaHora = iso => new Date(iso).toLocaleString("es-CO", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+
+  async function cargarAutorizaciones() {
+    try {
+      autorizaciones = await rpc("admin_cont_listar_autorizaciones");
+    } catch (error) {
+      autorizaciones = [];
+    }
+    pintarAutorizaciones();
+  }
+
+  function pintarAutorizaciones() {
+    const filtro = el("cont-filtro-autorizacion").value;
+    const estadoDe = a => a.vencida ? "Vencido" : a.estado;
+    const clase = { Disponible: "in", Usada: "low", Anulada: "out", Vencido: "out" };
+    el("cont-tabla-autorizaciones").innerHTML = autorizaciones
+      .filter(a => !filtro || estadoDe(a) === filtro)
+      .map(a => `
+        <tr>
+          <td class="mono"><strong>${limpiar(a.codigo)}</strong></td>
+          <td>${a.tipo === "porcentaje" ? Number(a.valor) + " %" : pesos(a.valor)}</td>
+          <td>${limpiar(a.motivo)}</td>
+          <td>${limpiar(a.creado_por)}<div class="cont-nota">${limpiar(fechaHora(a.creado))}</div></td>
+          <td>${limpiar(fechaHora(a.vence))}</td>
+          <td><span class="badge ${clase[estadoDe(a)]}">${estadoDe(a) === "Usada" ? "Usado" : estadoDe(a) === "Anulada" ? "Anulado" : estadoDe(a)}</span></td>
+          <td>${a.factura ? `<span class="mono">${limpiar(a.factura)}</span><div class="cont-nota">${limpiar(a.usada_por)}</div>` : "—"}</td>
+          <td class="actions">${a.estado === "Disponible" && !a.vencida ? `<button class="admin-mini" data-anular-aut="${a.id}">Anular</button>` : ""}</td>
+        </tr>`).join("") || `<tr><td colspan="8" class="admin-empty">No hay códigos.</td></tr>`;
+  }
+
+  el("cont-filtro-autorizacion").addEventListener("change", pintarAutorizaciones);
+  el("cont-tabla-autorizaciones").addEventListener("click", async e => {
+    const b = e.target.closest("[data-anular-aut]");
+    if (!b) return;
+    const a = autorizaciones.find(x => String(x.id) === b.dataset.anularAut);
+    if (!confirm("¿Anular el código " + a.codigo + "? Ya no se podrá usar.")) return;
+    try {
+      await rpc("admin_cont_anular_autorizacion", { p_id: a.id });
+      await cargarAutorizaciones();
+    } catch (error) {
+      alert(error.message);
+    }
+  });
+
+  /* =========================
+     LISTA DE PRECIOS (servicios)
+     ========================= */
+  const formServicio = el("cont-form-servicio");
+  const nombreLinea = { lavado: "Lavado", cafe: "Café bar", tienda: "Tienda" };
+
+  formServicio.elements.linea.addEventListener("change", () => {
+    formServicio.elements.impuesto.value = PARAMETROS.lineasNegocio[formServicio.elements.linea.value].impuesto;
+  });
+
+  formServicio.addEventListener("submit", async e => {
+    e.preventDefault();
+    const d = datosDe(formServicio);
+    try {
+      await rpc("admin_cont_guardar_servicio", {
+        p: { id: d.idServicio, nombre: d.nombre, linea: d.linea, precio: Number(d.precio), impuesto: d.impuesto }
+      });
+      formServicio.reset();
+      mensaje(el("cont-servicio-msg"), "Precio guardado.");
+      await cargarServicios();
+    } catch (error) {
+      mensaje(el("cont-servicio-msg"), error.message, "warning");
+    }
+  });
+
+  formServicio.addEventListener("reset", () => setTimeout(() => {
+    formServicio.elements.idServicio.value = "";
+    el("cont-titulo-servicio").textContent = "Nuevo servicio";
+  }, 0));
+
+  async function cargarServicios() {
+    try {
+      servicios = await rpc("admin_cont_listar_servicios");
+    } catch (error) {
+      servicios = [];
+      mensaje(el("cont-servicio-msg"), "Falta correr supabase/08-precios-y-descuentos.sql en Supabase.", "warning");
+    }
+    pintarServicios();
+    refrescarOpcionesVenta();
+  }
+
+  function pintarServicios() {
+    const filas = servicios.map(s => `
+      <tr>
+        <td>${limpiar(s.nombre)}</td>
+        <td>${nombreLinea[s.linea] || s.linea}</td>
+        <td class="num"><strong>${pesos(s.precio)}</strong></td>
+        <td>${limpiar(PARAMETROS.impuestos[s.impuesto]?.nombre || s.impuesto)}</td>
+        <td class="actions">
+          <button class="admin-mini" data-editar-serv="${s.id}">Editar</button>
+          <button class="admin-mini" data-retirar-serv="${s.id}">Quitar</button>
+        </td>
+      </tr>`);
+    const productos = Inventario.obtenerProductos().filter(p => p.activo !== false).map(p => `
+      <tr class="cont-fila-suave">
+        <td>${limpiar(p.nombre)} <span class="cont-nota">producto</span></td>
+        <td>Tienda</td>
+        <td class="num">${pesos(p.precio)}</td>
+        <td>IVA 19 %</td>
+        <td class="actions"><button class="admin-mini" data-ir="inventario:productos">Cambiar en Inventario</button></td>
+      </tr>`);
+    el("cont-tabla-servicios").innerHTML = filas.concat(productos).join("") ||
+      `<tr><td colspan="5" class="admin-empty">Aún no hay precios. Agrega el primer servicio.</td></tr>`;
+  }
+
+  el("cont-tabla-servicios").addEventListener("click", async e => {
+    const editar = e.target.closest("[data-editar-serv]");
+    const retirar = e.target.closest("[data-retirar-serv]");
+    if (editar) {
+      const s = servicios.find(x => String(x.id) === editar.dataset.editarServ);
+      Object.entries({ idServicio: s.id, nombre: s.nombre, linea: s.linea, precio: s.precio, impuesto: s.impuesto })
+        .forEach(([k, v]) => (formServicio.elements[k].value = v));
+      el("cont-titulo-servicio").textContent = "Editar: " + s.nombre;
+      formServicio.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    if (retirar) {
+      const s = servicios.find(x => String(x.id) === retirar.dataset.retirarServ);
+      if (!confirm("¿Quitar " + s.nombre + " de la lista de precios? Las ventas anteriores no cambian.")) return;
+      try {
+        await rpc("admin_cont_retirar_servicio", { p_id: s.id });
+        await cargarServicios();
+      } catch (error) {
+        alert(error.message);
+      }
+    }
   });
 
   /* =========================
@@ -927,8 +1171,10 @@
      SUBPÁGINAS DE CONTABILIDAD
      ========================= */
   function abrirSubpagina(nombre) {
-    document.querySelectorAll(".cont-menu-item").forEach(b => b.classList.toggle("active", b.dataset.pagina === nombre));
-    document.querySelectorAll(".cont-pagina").forEach(p => p.classList.toggle("active", p.dataset.pagina === nombre));
+    el("cont-menu").querySelectorAll(".cont-menu-item").forEach(b => b.classList.toggle("active", b.dataset.pagina === nombre));
+    el("tab-contabilidad").querySelectorAll(".cont-pagina").forEach(p => p.classList.toggle("active", p.dataset.pagina === nombre));
+    if (nombre === "precios") pintarServicios();
+    if (nombre === "venta") refrescarOpcionesVenta();
     // El filtro de mes solo aplica al resumen y a los reportes
     document.querySelector(".cont-filtros").hidden = !["resumen", "reportes"].includes(nombre);
     const arriba = el("tab-contabilidad").getBoundingClientRect().top;
@@ -944,8 +1190,9 @@
   el("tab-contabilidad").addEventListener("click", e => {
     const b = e.target.closest("[data-ir]");
     if (!b) return;
-    if (document.querySelector(`.cont-pagina[data-pagina="${b.dataset.ir}"]`)) abrirSubpagina(b.dataset.ir);
-    else document.querySelector(`.admin-tab[data-tab="${b.dataset.ir}"]`)?.click();
+    const destino = b.dataset.ir;
+    if (!destino.includes(":") && el("tab-contabilidad").querySelector(`.cont-pagina[data-pagina="${destino}"]`)) abrirSubpagina(destino);
+    else irA(destino);   // admin.js
   });
 
   /* =========================

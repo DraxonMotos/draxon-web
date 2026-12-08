@@ -1,6 +1,6 @@
 /* ======================================================
    DRAXON MOTOS - admin.js
-   Panel de inventario y pedidos.
+   Panel: resumen, inventario y pedidos (menú lateral).
    ====================================================== */
 
 /* El acceso usa los usuarios de Supabase (Authentication → Users).
@@ -192,6 +192,42 @@ function iniciarPestanas() {
   document.querySelectorAll(".admin-tab").forEach(tab => {
     tab.addEventListener("click", () => abrirPestana(tab.dataset.tab));
   });
+
+  // Menú lateral de Inventario y pedidos
+  $("inv-menu").addEventListener("click", e => {
+    const b = e.target.closest(".cont-menu-item[data-pagina]");
+    if (b) abrirPaginaInventario(b.dataset.pagina);
+  });
+
+  // Botones con data-ir="pagina" o data-ir="pestaña:pagina"
+  ["tab-resumen", "tab-inventario"].forEach(id => $(id).addEventListener("click", e => {
+    const b = e.target.closest("[data-ir]");
+    if (b) irA(b.dataset.ir);
+  }));
+}
+
+function abrirPaginaInventario(nombre) {
+  const panel = $("tab-inventario");
+  panel.querySelectorAll(".cont-menu-item[data-pagina]").forEach(b =>
+    b.classList.toggle("active", b.dataset.pagina === nombre)
+  );
+  panel.querySelectorAll(".cont-pagina").forEach(p =>
+    p.classList.toggle("active", p.dataset.pagina === nombre)
+  );
+  if (panel.getBoundingClientRect().top < 0) panel.scrollIntoView({ behavior: "smooth" });
+}
+
+/* Abre una página del inventario, otra pestaña o una página de otra pestaña */
+function irA(destino) {
+  const [pestana, pagina] = destino.includes(":") ? destino.split(":") : [null, destino];
+  if (!pestana) {
+    if ($("tab-inventario").querySelector(`.cont-pagina[data-pagina="${pagina}"]`)) abrirPaginaInventario(pagina);
+    else document.querySelector(`.admin-tab[data-tab="${pagina}"]`)?.click();
+    return;
+  }
+  document.querySelector(`.admin-tab[data-tab="${pestana}"]`)?.click();
+  if (pestana === "inventario") abrirPaginaInventario(pagina);
+  else document.querySelector(`#tab-${pestana} .cont-menu-item[data-pagina="${pagina}"]`)?.click();
 }
 
 function abrirPestana(nombre) {
@@ -381,7 +417,8 @@ function iniciarProductos() {
     const mover = e.target.closest("[data-move]");
     if (editar) abrirFormularioProducto(Inventario.obtenerProducto(editar.dataset.edit));
     if (mover) {
-      abrirPestana("movimientos");
+      abrirPestana("inventario");
+      abrirPaginaInventario("movimiento");
       $("mf-producto").value = mover.dataset.move;
       actualizarAyudaMovimiento();
       $("mf-cantidad").focus();
@@ -418,7 +455,7 @@ function iniciarProductos() {
     await refrescarTodo(true);
     $("product-form-message").innerHTML = "";
     const fila = document.createElement("div");
-    $("tab-productos").querySelector(".admin-panel-header").after(fila);
+    $("inv-productos-cabecera").after(fila);
     aviso(fila, `✓ ${esc(resultado.producto.nombre)} guardado.`);
     setTimeout(() => fila.remove(), 4200);
   });

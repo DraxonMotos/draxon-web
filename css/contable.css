@@ -201,3 +201,33 @@ input[type="month"], input[type="date"] { color-scheme: dark; }
   .cont-totales { max-width: none; }
   .cont-filtros { flex-direction: column; align-items: flex-start; }
 }
+
+/* =========================
+   PRECIOS FIJOS Y DESCUENTOS AUTORIZADOS
+   ========================= */
+.cont-descuento {
+  margin: 14px 0 6px;
+  padding: 14px;
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+}
+.cont-descuento label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+.cont-descuento-fila { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.cont-descuento-fila input {
+  flex: 1 1 180px; min-width: 0; max-width: 260px; height: 44px; padding: 0 14px;
+  background: var(--input); border: 1px solid var(--borde); border-radius: 9px;
+  color: white; font-family: monospace; font-size: 15px; letter-spacing: 1px; text-transform: uppercase;
+}
+.cont-descuento-fila input:focus { outline: none; border-color: var(--azul); }
+.cont-descuento-fila input[readonly] { opacity: 0.8; }
+#cont-codigo-info .draxon-alert { margin: 10px 0 0; }
+.cont-desc-linea strong { color: var(--verde, #3ddc84); }
+.cont-nota { font-size: 12px; color: var(--texto-suave, #8fa3b8); margin-top: 3px; line-height: 1.35; }
+.cont-fila-suave td { opacity: 0.75; }
+.cont-codigo-nuevo strong { font-size: 18px; letter-spacing: 1px; }
+.cont-enlace {
+  background: none; border: 0; padding: 0; font: inherit;
+  color: var(--azul); text-decoration: underline; cursor: pointer;
+}
+.cont-items select.i-item { min-width: 230px; }
+.admin-form > .admin-hint { margin-bottom: 14px; }
