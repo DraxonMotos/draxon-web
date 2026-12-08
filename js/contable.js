@@ -193,6 +193,11 @@
     const items = leerItems().filter(i => i.descripcion && i.base > 0);
     if (!items.length) return mensaje(el("cont-factura-msg"), "Agrega al menos un ítem con descripción y precio.", "warning");
 
+    // Precios sospechosos (ej. escribir 6 en vez de 6000)
+    const raros = items.filter(i => i.precio < 500);
+    if (raros.length && !confirm("Revisa el precio: " + raros.map(i => i.descripcion + " a " + pesos(i.precio)).join(", ") +
+        ".\n¿De verdad es ese valor? (Escribe el precio completo, sin puntos: 60000)")) return;
+
     const t = totalesDe(items);
     const lineas = [{ cuenta: cuentaPorPago[d.formaPago], detalle: "Cobro venta mostrador", debito: t.total, credito: 0 }];
     const porIngreso = {};
@@ -503,6 +508,7 @@
     const l = datos.liquidaciones.find(x => String(x.id) === id);
     try {
       if (boton.dataset.ver) {
+        abrirSubpagina("liquidar");
         el("cont-desprendible").innerHTML = desprendible(l.empleado?.nombre, l.periodo, l.calculo);
         el("cont-desprendible").scrollIntoView({ behavior: "smooth" });
       }
@@ -573,8 +579,8 @@
     const conSaldo = proveedores.filter(p => Number(p.credito) - Number(p.pagado) > 0);
     const item = (n, texto, pagina) => `<li><strong>${n}</strong> ${texto} <button class="admin-mini" data-ir="${pagina}">Ver</button></li>`;
     el("cont-pendientes").innerHTML = `<ul class="cont-lista">
-      ${item(sinCufe, "ventas sin CUFE (emitir en la DIAN el mismo día).", "facturacion")}
-      ${item(sinCune, "nóminas sin CUNE (transmitir los 10 primeros días del mes siguiente).", "nomina")}
+      ${item(sinCufe, "ventas sin CUFE (emitir en la DIAN el mismo día).", "ventas")}
+      ${item(sinCune, "nóminas sin CUNE (transmitir los 10 primeros días del mes siguiente).", "liquidaciones")}
       ${item(pesos(porPagar), "por pagar a " + conSaldo.length + " proveedor(es).", "proveedores")}
     </ul>`;
   }
@@ -923,7 +929,10 @@
   function abrirSubpagina(nombre) {
     document.querySelectorAll(".cont-menu-item").forEach(b => b.classList.toggle("active", b.dataset.pagina === nombre));
     document.querySelectorAll(".cont-pagina").forEach(p => p.classList.toggle("active", p.dataset.pagina === nombre));
-    el("cont-menu").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    // El filtro de mes solo aplica al resumen y a los reportes
+    document.querySelector(".cont-filtros").hidden = !["resumen", "reportes"].includes(nombre);
+    const arriba = el("tab-contabilidad").getBoundingClientRect().top;
+    if (arriba < 0) el("tab-contabilidad").scrollIntoView({ behavior: "smooth" });
   }
 
   el("cont-menu").addEventListener("click", e => {
