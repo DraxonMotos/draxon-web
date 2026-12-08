@@ -1234,7 +1234,14 @@ button, input, select, textarea { font-family: inherit; }
   .navbar { min-height: 80px; }
   .logo img { width: 95px; height: 68px; }
 
-  .hero { min-height: 560px; }
+  .hero {
+    min-height: 560px;
+    /* En celular el logo del banner queda como marca de agua suave detrás del texto */
+    background:
+      linear-gradient(rgba(10, 23, 42, 0.86), rgba(10, 23, 42, 0.86)),
+      url("../img/banner-draxon.jpg") 72% center / cover no-repeat,
+      var(--fondo);
+  }
   .hero h1 { font-size: 52px; letter-spacing: -2px; }
   .hero-description { font-size: 15px; }
   .hero-buttons { flex-direction: column; }
