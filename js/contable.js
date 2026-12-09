@@ -45,6 +45,43 @@
   }
 
   const datosDe = form => Object.fromEntries(new FormData(form).entries());
+
+  /* Dígito de verificación del NIT (fórmula DIAN, módulo 11) */
+  const soloDigitos = t => String(t ?? "").replace(/[^0-9]/g, "");
+  function calcularDV(nit) {
+    const n = soloDigitos(nit);
+    if (n.length < 5 || n.length > 15) return "";
+    const pesos11 = [3, 7, 13, 17, 19, 23, 29, 37, 41, 43, 47, 53, 59, 67, 71];
+    let suma = 0;
+    for (let i = 0; i < n.length; i++) suma += Number(n[n.length - 1 - i]) * pesos11[i];
+    const resto = suma % 11;
+    return String(resto > 1 ? 11 - resto : resto);
+  }
+  const nitConDv = (nit, dv) => nit ? limpiar(nit) + (dv ? "-" + limpiar(dv) : "") : "";
+
+  // Une un campo NIT con su campo DV: calcula el DV y avisa si el escrito no corresponde.
+  // Devuelve una función que dice si está bien (true) antes de guardar.
+  function enlazarDV(inputNit, inputDv, ayuda, aplica = () => true) {
+    const revisar = (completar) => {
+      // "900.123.456-7" pegado en el NIT: se separa
+      if (inputNit.value.includes("-")) {
+        const [n, d] = inputNit.value.split("-");
+        inputNit.value = n.trim();
+        if (d && d.trim()) inputDv.value = d.trim().slice(0, 1);
+      }
+      if (!aplica()) { ayuda.textContent = ""; ayuda.classList.remove("cont-dv-mal"); return true; }
+      const calc = calcularDV(inputNit.value);
+      if (completar && calc) inputDv.value = calc;
+      const mal = calc && inputDv.value && inputDv.value !== calc;
+      ayuda.textContent = mal ? "⚠ El DV de ese NIT es " + calc + ". Revisa el NIT o el DV." : "";
+      ayuda.classList.toggle("cont-dv-mal", Boolean(mal));
+      return !mal;
+    };
+    inputNit.addEventListener("input", () => revisar(true));
+    inputDv.addEventListener("input", () => revisar(false));
+    inputNit.form.addEventListener("reset", () => setTimeout(() => { ayuda.textContent = ""; ayuda.classList.remove("cont-dv-mal"); }, 0));
+    return () => revisar(false);
+  }
   const nombreCuenta = c => (buscarCuenta(c) || { nombre: "(no está en el PUC)" }).nombre;
 
   /* =========================
@@ -269,9 +306,22 @@
     calcularFactura();
   });
 
+  // DV del cliente: solo cuando el documento es NIT
+  const esNitCliente = () => formFactura.elements.clienteTipoDoc.value === "NIT";
+  const mostrarDvCliente = () => formFactura.querySelectorAll(".cont-solo-nit").forEach(x => (x.hidden = !esNitCliente()));
+  const dvClienteOk = enlazarDV(formFactura.elements.clienteDoc, formFactura.elements.clienteDv,
+    formFactura.querySelector(".cont-dv-ayuda"), esNitCliente);
+  formFactura.elements.clienteTipoDoc.addEventListener("change", () => { mostrarDvCliente(); formFactura.elements.clienteDoc.dispatchEvent(new Event("input")); });
+  formFactura.addEventListener("reset", () => setTimeout(mostrarDvCliente, 0));
+  mostrarDvCliente();
+
   formFactura.addEventListener("submit", async e => {
     e.preventDefault();
     const d = datosDe(formFactura);
+    if (esNitCliente()) {
+      if (!soloDigitos(d.clienteDoc) || !d.clienteDv) return mensaje(el("cont-factura-msg"), "Escribe el NIT del cliente con su dígito de verificación.", "warning");
+      if (!dvClienteOk()) return mensaje(el("cont-factura-msg"), "El dígito de verificación no corresponde al NIT del cliente.", "warning");
+    }
     const t = calcularVenta(leerItems());
     if (!t.validos.length) return mensaje(el("cont-factura-msg"), "Elige al menos un producto o servicio.", "warning");
     const sinStock = t.validos.find(i => i.item.tipo === "producto" && i.cantidad > i.item.disponible);
@@ -287,7 +337,8 @@
           codigo: codigoAplicado ? codigoAplicado.codigo : "",
           cliente: {
             tipoDoc: d.clienteTipoDoc,
-            doc: d.clienteDoc || "222222222222",
+            doc: (esNitCliente() ? soloDigitos(d.clienteDoc) : d.clienteDoc) || "222222222222",
+            dv: esNitCliente() ? d.clienteDv : "",
             nombre: d.clienteNombre || "Consumidor final",
             correo: d.clienteCorreo
           },
@@ -382,11 +433,11 @@
   });
 
   el("cont-csv-facturas").addEventListener("click", () => {
-    const filas = [["Número", "Fecha", "Origen", "Forma de pago", "Tipo doc", "Documento", "Cliente", "Correo", "Subtotal", "Impuestos", "Descuento", "Código descuento", "Total", "Estado", "Motivo anulación", "Registró", "CUFE"]];
+    const filas = [["Número", "Fecha", "Origen", "Forma de pago", "Tipo doc", "Documento", "DV", "Cliente", "Correo", "Subtotal", "Impuestos", "Descuento", "Código descuento", "Total", "Estado", "Motivo anulación", "Registró", "CUFE"]];
     datos.facturas.forEach(f => {
       const aut = f.autorizacion_id && autorizaciones.find(a => a.id === f.autorizacion_id);
       filas.push([
-        f.numero, f.fecha, f.origen, f.forma_pago, f.cliente?.tipoDoc || "", f.cliente?.doc || "",
+        f.numero, f.fecha, f.origen, f.forma_pago, f.cliente?.tipoDoc || "", f.cliente?.doc || "", f.cliente?.dv || "",
         f.cliente?.nombre || "", f.cliente?.correo || "", f.subtotal, f.impuestos, f.descuento || 0,
         aut ? aut.codigo : "", f.total, f.estado, f.anulada_motivo || "", f.vendido_por || "", f.cufe
       ]);
@@ -1079,7 +1130,7 @@
     el("cont-tabla-compras").innerHTML = compras.map(c => `
       <tr>
         <td>${limpiar(c.fecha)}</td>
-        <td>${limpiar(c.proveedor?.nombre)}${c.proveedor?.nit ? `<br><span class="muted">NIT ${limpiar(c.proveedor.nit)}</span>` : ""}</td>
+        <td>${limpiar(c.proveedor?.nombre)}${c.proveedor?.nit ? `<br><span class="muted">NIT ${nitConDv(c.proveedor.nit, proveedores.find(x => x.id === c.proveedor_id)?.dv)}</span>` : ""}</td>
         <td class="mono">${limpiar(c.factura)}</td>
         <td>${c.forma_pago === "Credito" ? "Crédito" : "Contado"}</td>
         <td class="num">${pesos(c.subtotal)}</td>
@@ -1358,9 +1409,11 @@
     lista.innerHTML = (proveedores.length
       ? `<option value="">Elige un proveedor...</option>`
       : `<option value="">Primero registra un proveedor</option>`) +
-      proveedores.map(p => `<option value="${limpiar(p.nombre)}">${limpiar(p.nombre)}${p.nit ? " · NIT " + limpiar(p.nit) : ""}</option>`).join("");
+      proveedores.map(p => `<option value="${limpiar(p.nombre)}">${limpiar(p.nombre)}${p.nit ? " · NIT " + nitConDv(p.nit, p.dv) : ""}</option>`).join("");
     lista.value = proveedores.some(p => p.nombre === elegido) ? elegido : "";
-    formCompra.elements.nit.value = proveedores.find(p => p.nombre === lista.value)?.nit || "";
+    const actual = proveedores.find(p => p.nombre === lista.value);
+    formCompra.elements.nit.value = actual?.nit || "";
+    formCompra.elements.dv.value = actual?.dv || "";
     el("cont-lista-nits").innerHTML = proveedores.filter(p => p.nit)
       .map(p => `<option value="${limpiar(p.nit)}">${limpiar(p.nombre)}</option>`).join("");
 
@@ -1368,7 +1421,7 @@
       const saldo = Number(p.credito) - Number(p.pagado);
       return `
         <tr>
-          <td><strong>${limpiar(p.nombre)}</strong>${p.nit ? `<br><span class="muted">NIT ${limpiar(p.nit)}</span>` : ""}</td>
+          <td><strong>${limpiar(p.nombre)}</strong>${p.nit ? `<br><span class="muted">NIT ${nitConDv(p.nit, p.dv)}</span>` : ""}</td>
           <td>${limpiar(p.contacto)}${p.telefono ? `<br><span class="muted">${limpiar(p.telefono)}</span>` : ""}</td>
           <td class="num">${pesos(p.comprado)}</td>
           <td class="num ${saldo > 0 ? "cont-saldo" : ""}"><strong>${pesos(saldo)}</strong></td>
@@ -1386,18 +1439,22 @@
   formCompra.elements.proveedor.addEventListener("change", () => {
     const p = proveedores.find(x => x.nombre === formCompra.elements.proveedor.value);
     formCompra.elements.nit.value = p?.nit || "";
+    formCompra.elements.dv.value = p?.dv || "";
     el("cont-nit-ayuda").textContent = "";
   });
 
   // Y al revés: escribir el NIT elige el proveedor (sin puntos, guiones ni dígito de verificación)
-  const soloNit = t => String(t || "").replace(/[^0-9]/g, "");
+  const soloNit = soloDigitos;
   formCompra.elements.nit.addEventListener("input", () => {
+    if (formCompra.elements.nit.value.includes("-")) formCompra.elements.nit.value = formCompra.elements.nit.value.split("-")[0].trim();
     const escrito = soloNit(formCompra.elements.nit.value);
+    formCompra.elements.dv.value = "";
     const ayuda = el("cont-nit-ayuda");
     if (!escrito) { ayuda.textContent = ""; return; }
     const p = proveedores.find(x => x.nit && (soloNit(x.nit) === escrito || soloNit(x.nit).slice(0, -1) === escrito || soloNit(x.nit) === escrito.slice(0, -1)));
     if (p) {
       formCompra.elements.proveedor.value = p.nombre;
+      formCompra.elements.dv.value = p.dv || calcularDV(p.nit);
       ayuda.textContent = "✓ " + p.nombre;
     } else {
       formCompra.elements.proveedor.value = "";
@@ -1406,9 +1463,13 @@
   });
   formCompra.addEventListener("reset", () => setTimeout(() => (el("cont-nit-ayuda").textContent = ""), 0));
 
+  const dvProveedorOk = enlazarDV(formProveedor.elements.nit, formProveedor.elements.dv, formProveedor.querySelector(".cont-dv-ayuda"));
+
   formProveedor.addEventListener("submit", async e => {
     e.preventDefault();
+    if (!dvProveedorOk()) return mensaje(el("cont-proveedor-msg"), "El dígito de verificación no corresponde al NIT.", "warning");
     const d = datosDe(formProveedor);
+    d.nit = soloDigitos(d.nit) || d.nit.trim();
     d.id = d.idProveedor;
     delete d.idProveedor;
     try {
@@ -1458,7 +1519,8 @@
     if (b.dataset.editarProv) {
       const f = formProveedor.elements;
       f.idProveedor.value = p.id;
-      ["nombre", "nit", "telefono", "correo", "ciudad", "contacto", "notas"].forEach(k => (f[k].value = p[k] ?? ""));
+      ["nombre", "nit", "dv", "telefono", "correo", "ciudad", "contacto", "notas"].forEach(k => (f[k].value = p[k] ?? ""));
+      if (p.nit && !p.dv) f.dv.value = calcularDV(p.nit);
       el("cont-titulo-proveedor").textContent = "Editar: " + p.nombre;
       formProveedor.scrollIntoView({ behavior: "smooth" });
     }
@@ -1537,10 +1599,15 @@
     </tbody></table>`;
   }
 
+  const dvEmpresaOk = enlazarDV(formEmpresa.elements.nit, formEmpresa.elements.dv, formEmpresa.querySelector(".cont-dv-ayuda"));
+
   formEmpresa.addEventListener("submit", async e => {
     e.preventDefault();
+    if (!dvEmpresaOk()) return mensaje(el("cont-empresa-msg"), "El dígito de verificación no corresponde al NIT de la empresa.", "warning");
+    const d = datosDe(formEmpresa);
+    d.nit = soloDigitos(d.nit);
     try {
-      datos.config = await rpc("admin_cont_guardar_config", { p: datosDe(formEmpresa) });
+      datos.config = await rpc("admin_cont_guardar_config", { p: d });
       mensaje(el("cont-empresa-msg"), "Datos guardados.");
     } catch (error) {
       mensaje(el("cont-empresa-msg"), error.message, "warning");

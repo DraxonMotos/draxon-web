@@ -28,6 +28,7 @@ DRAXON PAGINA WEB/
     ├── 06-compras-a-proveedores.sql
     ├── 07-proveedores-y-pagos.sql
     ├── 09-precios-y-descuentos.sql
+    ├── 10-digito-de-verificacion.sql
     └── 99-reiniciar-datos-de-prueba.sql   ← ⚠ BORRA datos, solo para empezar en cero
 ```
 
@@ -76,7 +77,8 @@ Abre `index.html` con Live Server. Deben aparecer los 6 productos. Entra a `admi
 - **Ganancias (Inicio → Ganancias):** ventas sin impuestos, costo de la mercancía vendida, ganancia bruta y neta del mes o del año; ganancia por producto y servicio vendido (con descuentos, sin anuladas); y margen de cada producto con los precios actuales, con alerta de margen mínimo (se guarda en la configuración). El margen se calcula sobre el precio SIN IVA.
 - **Pestaña única "Contabilidad y nómina"** con menú lateral: Inicio (Resumen, Ganancias) · Ventas (Registrar venta, Registro de ventas, Descuentos autorizados, Lista de precios) · Compras (Registrar compra, Registro de compras, Proveedores) · Gastos · Nómina (Empleados, Liquidar mes, Liquidaciones) · Libros (Libro diario y reportes, Asiento manual) · Ajustes (Empresa y parámetros).
 - **Pestaña "Inventario y pedidos"** con el mismo menú lateral: Productos (lista y nuevo producto) · Movimientos (Registrar movimiento, Historial, acceso a Compra a proveedor) · Pedidos de la tienda online · Datos (Exportar y copias).
-- **Orden de scripts:** si se vuelve a correr el 04, correr después 05, 06, 07 y 09 (el 04 reinicia permisos; el 08 es el de cambiar la clave y no hace falta). Si se vuelve a correr el 05, correr después el 09. Si se vuelve a correr el 06, correr después el 07.
+- **Dígito de verificación (script 10):** NIT y DV en empresa, proveedores, compras y ventas a clientes con NIT. El DV se calcula solo con la fórmula de la DIAN (módulo 11) y, si el escrito no corresponde, no deja guardar. El registro de compras toma proveedor y NIT del módulo Proveedores (escribir el NIT elige el proveedor).
+- **Orden de scripts:** si se vuelve a correr el 04, correr después 05, 06, 07, 09 y 10 (el 04 reinicia permisos; el 08 es el de cambiar la clave y no hace falta). Si se vuelve a correr el 05, correr después el 09. Si se vuelve a correr el 06, correr después 07 y 10. Si se vuelve a correr el 07, correr después el 10.
 - **99-reiniciar-datos-de-prueba.sql:** borra pedidos, movimientos, ventas, compras, proveedores, nómina y asientos para empezar en cero. Pide escribir BORRAR para confirmar. No guardarlo como consulta.
 - La factura y la nómina **legales** se emiten en la DIAN (Solución Gratuita). Luego se pega el CUFE o el CUNE en el panel.
 - Supuestos a validar con el contador: cuentas PUC, exoneración art. 114-1 (S.A.S.), régimen ordinario o Simple. No calcula retención en la fuente de salarios.

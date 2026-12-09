@@ -246,3 +246,12 @@ input[type="month"], input[type="date"] { color-scheme: dark; }
 }
 .cont-enlace-label { float: right; font-size: 12px; font-weight: 700; }
 #cont-nit-ayuda { display: block; min-height: 16px; }
+
+/* NIT + DV */
+.cont-nit-fila { display: flex; align-items: center; gap: 6px; }
+.cont-nit-fila input[name="nit"], .cont-nit-fila input[name="clienteDoc"] { flex: 1 1 auto; min-width: 0; }
+.cont-nit-fila input[name="dv"], .cont-nit-fila input[name="clienteDv"] { flex: 0 0 58px; width: 58px; text-align: center; }
+.cont-nit-fila > span { color: var(--texto-suave); font-weight: 700; }
+.cont-nit-fila [hidden] { display: none !important; }
+.cont-dv-ayuda, #cont-nit-ayuda { display: block; min-height: 16px; }
+.cont-dv-mal { color: var(--naranja) !important; font-weight: 700; }

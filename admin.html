@@ -439,7 +439,9 @@
                 <option value="PP">Pasaporte</option><option value="CF">Consumidor final</option>
               </select>
             </div>
-            <div class="form-group"><label>Número doc.</label><input type="text" name="clienteDoc" placeholder="222222222222"></div>
+            <div class="form-group cont-nit-dv"><label>Número doc. <span class="cont-solo-nit">y DV</span></label>
+              <div class="cont-nit-fila"><input type="text" name="clienteDoc" placeholder="222222222222"><span class="cont-solo-nit">-</span><input type="text" name="clienteDv" maxlength="1" inputmode="numeric" placeholder="DV" title="Dígito de verificación" class="cont-solo-nit"></div>
+              <small class="cont-nota cont-dv-ayuda"></small></div>
             <div class="form-group"><label>Nombre cliente</label><input type="text" name="clienteNombre" placeholder="Consumidor final"></div>
             <div class="form-group"><label>Correo cliente</label><input type="email" name="clienteCorreo"></div>
           </div>
@@ -604,7 +606,9 @@
             <div class="form-group"><label>Fecha *</label><input type="date" name="fecha" required></div>
             <div class="form-group"><label>Proveedor * <button type="button" class="cont-enlace cont-enlace-label" data-ir="proveedores">+ Nuevo proveedor</button></label>
               <select name="proveedor" id="cont-lista-proveedores" required><option value="">Elige un proveedor...</option></select></div>
-            <div class="form-group"><label>NIT proveedor</label><input type="text" name="nit" list="cont-lista-nits" autocomplete="off" placeholder="Escribe el NIT o elige el proveedor"><datalist id="cont-lista-nits"></datalist><small class="cont-nota" id="cont-nit-ayuda"></small></div>
+            <div class="form-group cont-nit-dv"><label>NIT y DV del proveedor</label>
+              <div class="cont-nit-fila"><input type="text" name="nit" list="cont-lista-nits" autocomplete="off" inputmode="numeric" placeholder="Escribe el NIT"><span>-</span><input type="text" name="dv" maxlength="1" readonly placeholder="DV" title="Dígito de verificación (del registro del proveedor)"></div>
+              <datalist id="cont-lista-nits"></datalist><small class="cont-nota" id="cont-nit-ayuda"></small></div>
             <div class="form-group"><label>N.º factura del proveedor</label><input type="text" name="factura" placeholder="FE-1023"></div>
             <div class="form-group"><label>Forma de pago</label>
               <select name="formaPago">
@@ -653,7 +657,9 @@
           <input type="hidden" name="idProveedor">
           <div class="admin-form-grid">
             <div class="form-group"><label>Nombre o razón social *</label><input type="text" name="nombre" required></div>
-            <div class="form-group"><label>NIT</label><input type="text" name="nit"></div>
+            <div class="form-group cont-nit-dv"><label>NIT y DV</label>
+              <div class="cont-nit-fila"><input type="text" name="nit" inputmode="numeric" placeholder="900123456"><span>-</span><input type="text" name="dv" maxlength="1" inputmode="numeric" placeholder="DV" title="Dígito de verificación"></div>
+              <small class="cont-nota cont-dv-ayuda"></small></div>
             <div class="form-group"><label>Teléfono / WhatsApp</label><input type="text" name="telefono"></div>
             <div class="form-group"><label>Correo</label><input type="email" name="correo"></div>
             <div class="form-group"><label>Ciudad</label><input type="text" name="ciudad"></div>
@@ -879,8 +885,9 @@
           <h2>Datos de la empresa</h2>
           <div class="admin-form-grid">
             <div class="form-group"><label>Razón social</label><input type="text" name="razonSocial"></div>
-            <div class="form-group"><label>NIT (sin DV)</label><input type="text" name="nit"></div>
-            <div class="form-group"><label>DV</label><input type="text" name="dv" maxlength="1"></div>
+            <div class="form-group cont-nit-dv"><label>NIT y DV</label>
+              <div class="cont-nit-fila"><input type="text" name="nit" inputmode="numeric" placeholder="900123456"><span>-</span><input type="text" name="dv" maxlength="1" inputmode="numeric" placeholder="DV" title="Dígito de verificación"></div>
+              <small class="cont-nota cont-dv-ayuda"></small></div>
             <div class="form-group"><label>Régimen</label>
               <select name="regimen">
                 <option value="ordinario">Responsable de IVA (ordinario)</option>
