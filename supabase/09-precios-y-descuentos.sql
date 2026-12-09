@@ -18,8 +18,8 @@
 --    y reversa el asiento).
 --  * Cada venta guarda el costo de lo vendido, para el módulo Ganancias.
 --
--- OJO con el orden: si vuelves a correr el 05, corre después el 08.
--- Si vuelves a correr el 04: 05, 06, 07 y 08.
+-- OJO con el orden: si vuelves a correr el 05, corre después el 09.
+-- Si vuelves a correr el 04: 05, 06, 07 y 09.
 -- ======================================================
 
 

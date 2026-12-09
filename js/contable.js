@@ -1,8 +1,8 @@
 /* ======================================================
    DRAXON MOTOS - contable.js
    Pestaña "Contabilidad y nómina" del panel (menú lateral).
-   Datos en Supabase (scripts 05 a 08). Ventas con precios fijos
-   de la lista y descuentos solo con código de autorización (08).
+   Datos en Supabase (scripts 05, 06, 07 y 09). Ventas con precios fijos
+   de la lista y descuentos solo con código de autorización (09).
    Depende de: store.js (Inventario.rpc), parametros.js,
    puc.js y nomina.js. Va DESPUÉS de admin.js.
    ====================================================== */
@@ -501,7 +501,7 @@
       servicios = await rpc("admin_cont_listar_servicios");
     } catch (error) {
       servicios = [];
-      mensaje(el("cont-servicio-msg"), "Falta correr supabase/08-precios-y-descuentos.sql en Supabase.", "warning");
+      mensaje(el("cont-servicio-msg"), "Falta correr supabase/09-precios-y-descuentos.sql en Supabase.", "warning");
     }
     pintarServicios();
     refrescarOpcionesVenta();
@@ -1252,7 +1252,7 @@
     el("gan-tabla-vendido").innerHTML = vendido.map(v => {
       const ganancia = v.ventas - v.costo;
       return `<tr>
-        <td>${limpiar(v.nombre)}${v.estimado ? ' <span class="cont-nota" title="Venta anterior al script 08: costo tomado del costo promedio actual">*</span>' : ""}${
+        <td>${limpiar(v.nombre)}${v.estimado ? ' <span class="cont-nota" title="Venta anterior al script 09: costo tomado del costo promedio actual">*</span>' : ""}${
           v.sinCosto ? ' <span class="badge low">Falta costo</span>' : ""}</td>
         <td>${nombreLineaVenta[v.linea] || limpiar(v.linea)}</td>
         <td class="num">${v.unidades}</td>
