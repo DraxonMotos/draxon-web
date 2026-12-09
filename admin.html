@@ -604,7 +604,7 @@
             <div class="form-group"><label>Fecha *</label><input type="date" name="fecha" required></div>
             <div class="form-group"><label>Proveedor * <button type="button" class="cont-enlace cont-enlace-label" data-ir="proveedores">+ Nuevo proveedor</button></label>
               <select name="proveedor" id="cont-lista-proveedores" required><option value="">Elige un proveedor...</option></select></div>
-            <div class="form-group"><label>NIT proveedor</label><input type="text" name="nit" readonly placeholder="Se llena al elegir el proveedor"></div>
+            <div class="form-group"><label>NIT proveedor</label><input type="text" name="nit" list="cont-lista-nits" autocomplete="off" placeholder="Escribe el NIT o elige el proveedor"><datalist id="cont-lista-nits"></datalist><small class="cont-nota" id="cont-nit-ayuda"></small></div>
             <div class="form-group"><label>N.º factura del proveedor</label><input type="text" name="factura" placeholder="FE-1023"></div>
             <div class="form-group"><label>Forma de pago</label>
               <select name="formaPago">

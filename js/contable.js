@@ -1361,6 +1361,8 @@
       proveedores.map(p => `<option value="${limpiar(p.nombre)}">${limpiar(p.nombre)}${p.nit ? " · NIT " + limpiar(p.nit) : ""}</option>`).join("");
     lista.value = proveedores.some(p => p.nombre === elegido) ? elegido : "";
     formCompra.elements.nit.value = proveedores.find(p => p.nombre === lista.value)?.nit || "";
+    el("cont-lista-nits").innerHTML = proveedores.filter(p => p.nit)
+      .map(p => `<option value="${limpiar(p.nit)}">${limpiar(p.nombre)}</option>`).join("");
 
     el("cont-tabla-proveedores").innerHTML = proveedores.map(p => {
       const saldo = Number(p.credito) - Number(p.pagado);
@@ -1384,7 +1386,25 @@
   formCompra.elements.proveedor.addEventListener("change", () => {
     const p = proveedores.find(x => x.nombre === formCompra.elements.proveedor.value);
     formCompra.elements.nit.value = p?.nit || "";
+    el("cont-nit-ayuda").textContent = "";
   });
+
+  // Y al revés: escribir el NIT elige el proveedor (sin puntos, guiones ni dígito de verificación)
+  const soloNit = t => String(t || "").replace(/[^0-9]/g, "");
+  formCompra.elements.nit.addEventListener("input", () => {
+    const escrito = soloNit(formCompra.elements.nit.value);
+    const ayuda = el("cont-nit-ayuda");
+    if (!escrito) { ayuda.textContent = ""; return; }
+    const p = proveedores.find(x => x.nit && (soloNit(x.nit) === escrito || soloNit(x.nit).slice(0, -1) === escrito || soloNit(x.nit) === escrito.slice(0, -1)));
+    if (p) {
+      formCompra.elements.proveedor.value = p.nombre;
+      ayuda.textContent = "✓ " + p.nombre;
+    } else {
+      formCompra.elements.proveedor.value = "";
+      ayuda.textContent = escrito.length >= 6 ? "No hay proveedor con ese NIT. Regístralo en Proveedores." : "";
+    }
+  });
+  formCompra.addEventListener("reset", () => setTimeout(() => (el("cont-nit-ayuda").textContent = ""), 0));
 
   formProveedor.addEventListener("submit", async e => {
     e.preventDefault();
