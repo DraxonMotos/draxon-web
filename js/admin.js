@@ -353,8 +353,10 @@ function mostrarTablaProductos() {
   $("products-table").innerHTML = lista.length
     ? lista.map(p => {
         const estado = estadoStock(p);
+        // Margen sobre el precio SIN IVA (el IVA no es ganancia)
+        const sinIva = p.precio / 1.19;
         const margen = p.precio > 0 && p.costo > 0
-          ? Math.round(((p.precio - p.costo) / p.precio) * 100) + "%"
+          ? Math.round(((sinIva - p.costo) / sinIva) * 100) + "%"
           : "—";
         return `
           <tr>

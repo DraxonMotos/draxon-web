@@ -231,3 +231,16 @@ input[type="month"], input[type="date"] { color-scheme: dark; }
 }
 .cont-items select.i-item { min-width: 230px; }
 .admin-form > .admin-hint { margin-bottom: 14px; }
+
+/* =========================
+   GANANCIAS
+   ========================= */
+.cont-positivo { color: var(--verde) !important; }
+.gan-estado .gan-subtotal td { border-top: 1px solid var(--borde); font-weight: 700; }
+.gan-subtotal td { font-weight: 700; }
+.gan-estado .gan-total td { border-top: 2px solid var(--azul); font-size: 15px; font-weight: 800; }
+.gan-alerta td { background: rgba(255, 114, 114, 0.06); }
+.cont-input-corto {
+  width: 70px; height: 38px; padding: 0 10px; margin: 0 4px;
+  background: var(--input); border: 1px solid var(--borde); border-radius: 8px; color: white; font: inherit;
+}

@@ -16,6 +16,7 @@
 --    que guarda quién lo creó, el motivo, quién lo usó y en qué venta.
 --  * Las ventas ya no se borran: se ANULAN con motivo (devuelve stock
 --    y reversa el asiento).
+--  * Cada venta guarda el costo de lo vendido, para el módulo Ganancias.
 --
 -- OJO con el orden: si vuelves a correr el 05, corre después el 08.
 -- Si vuelves a correr el 04: 05, 06, 07 y 08.
@@ -454,6 +455,75 @@ $$;
 
 
 -- =========================
+-- VENTA ONLINE: guarda el costo de cada producto vendido (para Ganancias)
+-- Reemplaza la versión del 05; el asiento queda igual.
+-- =========================
+create or replace function public._cont_registrar_venta_online(p_numero text)
+returns void
+language plpgsql security definer set search_path = public
+as $$
+declare
+  v_pedido public.pedidos;
+  v_cfg jsonb;
+  v_iva numeric;
+  v_base numeric;
+  v_impuesto numeric;
+  v_costo numeric;
+  v_items jsonb;
+  v_asiento bigint;
+  v_fecha date;
+  v_lineas jsonb;
+begin
+  select * into v_pedido from public.pedidos where numero = p_numero;
+  if not found or v_pedido.total <= 0 then return; end if;
+  if exists (select 1 from public.cont_facturas where pedido = p_numero) then return; end if;
+
+  select datos into v_cfg from public.cont_config where id = 1;
+  v_iva := coalesce((v_cfg->>'ivaTiendaOnline')::numeric, 0.19);
+  v_fecha := (coalesce(v_pedido.pagado_en, now()) at time zone 'America/Bogota')::date;
+
+  -- Precios con IVA incluido: base = total / (1 + IVA)
+  v_base := round(v_pedido.total / (1 + v_iva));
+  v_impuesto := v_pedido.total - v_base;
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'tipo', 'producto', 'id', i.producto_id, 'linea', 'online',
+           'descripcion', i.nombre, 'sku', i.sku, 'cantidad', i.cantidad,
+           'precio', i.precio, 'total', i.precio * i.cantidad,
+           'base', round(i.precio * i.cantidad / (1 + v_iva)), 'costo', p.costo)), '[]'::jsonb),
+         coalesce(sum(p.costo * i.cantidad), 0)
+  into v_items, v_costo
+  from public.pedido_items i join public.productos p on p.id = i.producto_id
+  where i.pedido = p_numero;
+
+  v_lineas := jsonb_build_array(
+    jsonb_build_object('cuenta', coalesce(v_cfg->>'cuentaCobroOnline', '111005'),
+                       'detalle', 'Cobro pedido ' || p_numero, 'debito', v_pedido.total, 'credito', 0),
+    jsonb_build_object('cuenta', '413510', 'detalle', 'Venta online ' || p_numero, 'debito', 0, 'credito', v_base),
+    jsonb_build_object('cuenta', '240805', 'detalle', 'IVA venta ' || p_numero, 'debito', 0, 'credito', v_impuesto)
+  );
+
+  if v_costo > 0 then
+    v_lineas := v_lineas || jsonb_build_array(
+      jsonb_build_object('cuenta', '613505', 'detalle', 'Costo venta ' || p_numero, 'debito', v_costo, 'credito', 0),
+      jsonb_build_object('cuenta', '143505', 'detalle', 'Salida inventario ' || p_numero, 'debito', 0, 'credito', v_costo)
+    );
+  end if;
+
+  v_asiento := public._cont_crear_asiento(
+    v_fecha, 'Venta online ' || p_numero || ' · ' || coalesce(v_pedido.cliente->>'nombre', ''),
+    'online', p_numero, v_lineas);
+
+  insert into public.cont_facturas
+    (numero, fecha, origen, pedido, forma_pago, cliente, items, subtotal, impuestos, total, asiento_id)
+  values
+    (p_numero, v_fecha, 'online', p_numero, coalesce(v_pedido.metodo_pago, ''),
+     v_pedido.cliente, v_items, v_base, v_impuesto, v_pedido.total, v_asiento);
+end;
+$$;
+
+
+-- =========================
 -- ELIMINAR: las ventas ya no se borran (quedan con su nota de anulación)
 -- Reemplaza la versión del 05; lo demás funciona igual.
 -- =========================
@@ -495,6 +565,7 @@ revoke execute on function public._cont_usuario()                 from public, a
 revoke execute on function public._cont_tasa(text)                from public, anon, authenticated;
 revoke execute on function public._cont_cuenta_impuesto(text)     from public, anon, authenticated;
 revoke execute on function public._cont_cuenta_ingreso(text)      from public, anon, authenticated;
+revoke execute on function public._cont_registrar_venta_online(text) from public, anon, authenticated;
 
 revoke execute on function public.admin_cont_listar_servicios()           from public, anon;
 revoke execute on function public.admin_cont_guardar_servicio(jsonb)      from public, anon;

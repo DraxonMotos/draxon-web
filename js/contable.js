@@ -98,6 +98,7 @@
     pintarLiquidaciones();
     pintarKpis();
     pintarReporte();
+    pintarGanancias();
     pintarEmpresa();
     pintarCompras();
     pintarProveedores();
@@ -890,6 +891,7 @@
       await cargarAsientos();
       pintarKpis();
       pintarReporte();
+      pintarGanancias();
     } catch (error) {
       alert(error.message);
     }
@@ -1167,6 +1169,152 @@
     }
   });
 
+
+  /* =========================
+     GANANCIAS
+     ========================= */
+  const IVA_PRODUCTOS = PARAMETROS.impuestos.IVA19.tasa;
+  const nombreLineaVenta = { tienda: "Tienda (mostrador)", online: "Tienda online", lavado: "Lavado", cafe: "Café bar" };
+  const porcentaje = (parte, total) => total ? Math.round((parte / total) * 1000) / 10 + " %" : "—";
+
+  function rangoPeriodo() {
+    const mes = el("cont-mes").value || mesActual();
+    return { desde: el("cont-acumulado").checked ? mes.slice(0, 4) + "-01-01" : mes + "-01", hasta: ultimoDia(mes) };
+  }
+
+  // Suma lo vendido en el periodo por producto o servicio
+  function vendidoDelPeriodo() {
+    const { desde, hasta } = rangoPeriodo();
+    const productos = Inventario.obtenerProductos();
+    const filas = {};
+    datos.facturas
+      .filter(f => f.estado !== "Anulada" && f.fecha >= desde && f.fecha <= hasta)
+      .forEach(f => (f.items || []).forEach(i => {
+        const cantidad = Number(i.cantidad) || 0;
+        const prod = i.tipo === "producto" || f.origen === "online"
+          ? productos.find(p => (i.id && p.id === i.id) || (i.sku && p.sku === i.sku)) : null;
+        const esProducto = Boolean(prod) || i.tipo === "producto";
+        const linea = f.origen === "online" ? "online" : (i.linea || "tienda");
+        // Ventas viejas sin base o sin costo guardado: se estiman (marcadas con *)
+        const base = i.base != null ? Number(i.base)
+          : esProducto ? Math.round(Number(i.total || 0) / (1 + IVA_PRODUCTOS)) : Number(i.total || 0);
+        const estimado = esProducto && i.costo == null;
+        const costoUnit = esProducto ? Number(i.costo != null ? i.costo : (prod?.costo || 0)) : 0;
+        const clave = (esProducto ? "p:" + (prod?.id || i.sku || i.descripcion) : "s:" + i.descripcion) + "|" + linea;
+        const fila = filas[clave] = filas[clave] || {
+          nombre: prod?.nombre || i.descripcion || "—", linea, esProducto, unidades: 0, ventas: 0, costo: 0, estimado: false, sinCosto: false
+        };
+        fila.unidades += cantidad;
+        fila.ventas += base;
+        fila.costo += costoUnit * cantidad;
+        fila.estimado = fila.estimado || estimado;
+        fila.sinCosto = fila.sinCosto || (esProducto && !costoUnit);
+      }));
+    return Object.values(filas).sort((a, b) => (b.ventas - b.costo) - (a.ventas - a.costo));
+  }
+
+  function pintarGanancias() {
+    if (!el("gan-kpis")) return;
+    const r = resultados();
+    const ventas = r.ingresos, costo = r.costos, bruta = ventas - costo, neta = r.utilidad;
+    const periodo = el("cont-acumulado").checked ? "en el año" : "del mes";
+
+    el("gan-kpis").innerHTML = `
+      <div class="kpi"><span>Ventas ${periodo} (sin impuestos)</span><strong>${pesos(ventas)}</strong></div>
+      <div class="kpi"><span>Costo de la mercancía vendida</span><strong>${pesos(costo)}</strong></div>
+      <div class="kpi"><span>Ganancia bruta</span><strong class="${bruta < 0 ? "cont-negativo" : ""}">${pesos(bruta)}</strong><span>${porcentaje(bruta, ventas)} de las ventas</span></div>
+      <div class="kpi"><span>Gastos y nómina</span><strong>${pesos(r.gastos)}</strong></div>
+      <div class="kpi"><span>Ganancia neta</span><strong class="${neta < 0 ? "cont-negativo" : "cont-positivo"}">${pesos(neta)}</strong><span>${porcentaje(neta, ventas)} de las ventas</span></div>`;
+
+    // Estado de ganancias por cuentas
+    const grupo = (prefijo, signo) => Object.entries(r.s)
+      .filter(([c]) => c.startsWith(prefijo))
+      .map(([c, v]) => [c, signo * (v.debito - v.credito)])
+      .filter(([, v]) => Math.round(v) !== 0)
+      .sort((a, b) => a[0].localeCompare(b[0]));
+    const fila = (texto, valor, clase = "") => `<tr class="${clase}"><td>${texto}</td><td class="num">${pesos(valor)}</td><td class="num">${porcentaje(valor, ventas)}</td></tr>`;
+    const ingresos = grupo("4", -1), costos = grupo("6", 1), gastos = grupo("5", 1);
+    el("gan-estado").innerHTML = `
+      <table class="admin-table gan-estado">
+        <thead><tr><th>Concepto</th><th class="num">Valor</th><th class="num">% de ventas</th></tr></thead>
+        <tbody>
+          ${ingresos.map(([c, v]) => fila("Ventas · " + limpiar(nombreCuenta(c)), v)).join("") || fila("Ventas", 0)}
+          ${fila("<strong>Total ventas</strong>", ventas, "gan-subtotal")}
+          ${costos.map(([c, v]) => fila("− " + limpiar(nombreCuenta(c)), -v)).join("")}
+          ${fila("<strong>= Ganancia bruta</strong>", bruta, "gan-subtotal")}
+          ${gastos.map(([c, v]) => fila("− " + limpiar(nombreCuenta(c)), -v)).join("")}
+          ${fila("<strong>= Ganancia neta (antes de impuesto de renta)</strong>", neta, "gan-total" + (neta < 0 ? " cont-negativo" : ""))}
+        </tbody>
+      </table>`;
+
+    // Lo vendido
+    const vendido = vendidoDelPeriodo();
+    el("gan-tabla-vendido").innerHTML = vendido.map(v => {
+      const ganancia = v.ventas - v.costo;
+      return `<tr>
+        <td>${limpiar(v.nombre)}${v.estimado ? ' <span class="cont-nota" title="Venta anterior al script 08: costo tomado del costo promedio actual">*</span>' : ""}${
+          v.sinCosto ? ' <span class="badge low">Falta costo</span>' : ""}</td>
+        <td>${nombreLineaVenta[v.linea] || limpiar(v.linea)}</td>
+        <td class="num">${v.unidades}</td>
+        <td class="num">${pesos(v.ventas)}</td>
+        <td class="num">${pesos(v.costo)}</td>
+        <td class="num"><strong class="${ganancia < 0 ? "cont-negativo" : ""}">${pesos(ganancia)}</strong></td>
+        <td class="num">${porcentaje(ganancia, v.ventas)}</td>
+      </tr>`;
+    }).join("") || `<tr><td colspan="7" class="admin-empty">No hay ventas en este periodo.</td></tr>`;
+    if (vendido.length) {
+      const t = vendido.reduce((a, v) => ({ u: a.u + v.unidades, ventas: a.ventas + v.ventas, costo: a.costo + v.costo }), { u: 0, ventas: 0, costo: 0 });
+      el("gan-tabla-vendido").innerHTML += `<tr class="gan-subtotal"><td><strong>Total</strong></td><td></td><td class="num">${t.u}</td>
+        <td class="num">${pesos(t.ventas)}</td><td class="num">${pesos(t.costo)}</td>
+        <td class="num"><strong>${pesos(t.ventas - t.costo)}</strong></td><td class="num">${porcentaje(t.ventas - t.costo, t.ventas)}</td></tr>`;
+    }
+
+    // Márgenes con precios actuales
+    const minimo = Number(datos.config?.margenMinimo ?? 30);
+    if (document.activeElement !== el("gan-margen-minimo")) el("gan-margen-minimo").value = minimo;
+    el("gan-tabla-margenes").innerHTML = Inventario.obtenerProductos()
+      .filter(p => p.activo !== false)
+      .map(p => {
+        const sinIva = Math.round(p.precio / (1 + IVA_PRODUCTOS));
+        const costoP = Number(p.costo) || 0;
+        const gana = sinIva - costoP;
+        const margen = sinIva ? (gana / sinIva) * 100 : 0;
+        const bajo = costoP > 0 && margen < minimo;
+        return { p, sinIva, costoP, gana, margen, bajo };
+      })
+      .sort((a, b) => a.margen - b.margen)
+      .map(({ p, sinIva, costoP, gana, margen, bajo }) => `<tr class="${bajo ? "gan-alerta" : ""}">
+        <td>${limpiar(p.nombre)} ${bajo ? '<span class="badge out">Margen bajo</span>' : ""}</td>
+        <td class="num">${pesos(p.precio)}</td>
+        <td class="num">${pesos(sinIva)}</td>
+        <td class="num">${costoP ? pesos(costoP) : '<span class="badge low">Falta costo</span>'}</td>
+        <td class="num">${costoP ? pesos(gana) : "—"}</td>
+        <td class="num"><strong class="${bajo ? "cont-negativo" : ""}">${costoP ? Math.round(margen * 10) / 10 + " %" : "—"}</strong></td>
+        <td class="num">${p.stock}</td>
+        <td class="num">${costoP ? pesos(gana * p.stock) : "—"}</td>
+      </tr>`).join("") || `<tr><td colspan="8" class="admin-empty">No hay productos.</td></tr>`;
+  }
+
+  el("gan-margen-minimo").addEventListener("change", async () => {
+    const valor = Math.min(95, Math.max(0, Number(el("gan-margen-minimo").value) || 0));
+    try {
+      datos.config = await rpc("admin_cont_guardar_config", { p: { margenMinimo: valor } });
+      pintarGanancias();
+    } catch (error) {
+      alert(error.message);
+    }
+  });
+
+  el("gan-csv").addEventListener("click", () => {
+    const filas = [["Producto / servicio", "Línea", "Unidades", "Ventas sin impuesto", "Costo", "Ganancia", "Margen %"]];
+    vendidoDelPeriodo().forEach(v => filas.push([
+      v.nombre, nombreLineaVenta[v.linea] || v.linea, v.unidades, Math.round(v.ventas), Math.round(v.costo),
+      Math.round(v.ventas - v.costo), v.ventas ? Math.round(((v.ventas - v.costo) / v.ventas) * 1000) / 10 : ""
+    ]));
+    const { desde, hasta } = rangoPeriodo();
+    bajarCSV("draxon-ganancias-" + desde + "-a-" + hasta + ".csv", filas);
+  });
+
   /* =========================
      SUBPÁGINAS DE CONTABILIDAD
      ========================= */
@@ -1176,7 +1324,8 @@
     if (nombre === "precios") pintarServicios();
     if (nombre === "venta") refrescarOpcionesVenta();
     // El filtro de mes solo aplica al resumen y a los reportes
-    document.querySelector(".cont-filtros").hidden = !["resumen", "reportes"].includes(nombre);
+    document.querySelector(".cont-filtros").hidden = !["resumen", "ganancias", "reportes"].includes(nombre);
+    if (nombre === "ganancias") pintarGanancias();
     const arriba = el("tab-contabilidad").getBoundingClientRect().top;
     if (arriba < 0) el("tab-contabilidad").scrollIntoView({ behavior: "smooth" });
   }

@@ -346,6 +346,7 @@
           <nav class="cont-menu" id="cont-menu">
           <span class="cont-menu-grupo">Inicio</span>
           <button class="cont-menu-item active" data-pagina="resumen">Resumen</button>
+          <button class="cont-menu-item" data-pagina="ganancias">Ganancias</button>
           <span class="cont-menu-grupo">Ventas</span>
           <button class="cont-menu-item" data-pagina="venta">Registrar venta</button>
           <button class="cont-menu-item" data-pagina="ventas">Registro de ventas</button>
@@ -372,6 +373,46 @@
           <div class="cont-pagina active" data-pagina="resumen">
         <div class="kpi-grid" id="cont-kpis"></div>
         <div class="admin-card"><h2>Pendientes</h2><div id="cont-pendientes"></div></div>
+          </div>
+
+          <div class="cont-pagina" data-pagina="ganancias">
+        <div class="kpi-grid" id="gan-kpis"></div>
+
+        <div class="admin-card">
+          <h2>¿Cuánto ganamos?</h2>
+          <p class="admin-hint">Valores sin impuestos (el IVA y el impoconsumo no son ganancia: se le pagan a la DIAN). Se calcula con la contabilidad del periodo elegido arriba.</p>
+          <div class="admin-table-wrap" id="gan-estado"></div>
+        </div>
+
+        <div class="admin-card">
+          <div class="cont-titulo-acciones">
+            <h2>Ganancia por producto y servicio (lo vendido)</h2>
+            <button type="button" class="btn btn-secondary" id="gan-csv">Descargar (CSV)</button>
+          </div>
+          <p class="admin-hint">Ventas vigentes del periodo (sin anuladas), ya con los descuentos. En lavado y café el costo de insumos va en Gastos, por eso aquí aparece en $0.</p>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Producto / servicio</th><th>Línea</th><th class="num">Unidades</th><th class="num">Ventas sin impuesto</th><th class="num">Costo</th><th class="num">Ganancia</th><th class="num">Margen</th></tr></thead>
+              <tbody id="gan-tabla-vendido"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="admin-card">
+          <div class="cont-titulo-acciones">
+            <h2>Margen con los precios actuales</h2>
+            <label class="cont-inline">Margen mínimo
+              <input type="number" id="gan-margen-minimo" min="0" max="95" step="1" class="cont-input-corto"> %
+            </label>
+          </div>
+          <p class="admin-hint">Cuánto deja cada producto por unidad con su precio de venta y su costo promedio de compra. Se marca en rojo si queda por debajo del margen mínimo.</p>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Producto</th><th class="num">Precio venta</th><th class="num">Precio sin IVA</th><th class="num">Costo</th><th class="num">Gana por unidad</th><th class="num">Margen</th><th class="num">Stock</th><th class="num">Ganancia si se vende el stock</th></tr></thead>
+              <tbody id="gan-tabla-margenes"></tbody>
+            </table>
+          </div>
+        </div>
           </div>
 
           <div class="cont-pagina" data-pagina="venta">
