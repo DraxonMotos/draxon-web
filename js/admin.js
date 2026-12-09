@@ -438,9 +438,10 @@ function iniciarProductos() {
       sku: $("pf-sku").value,
       categoria: $("pf-categoria").value,
       imagen: $("pf-imagen").value,
-      precio: $("pf-precio").value,
-      costo: $("pf-costo").value,
-      stockMinimo: $("pf-minimo").value,
+      // Casillas vacías se envían como 0 (la base de datos no acepta texto vacío como número)
+      precio: Math.floor(Number($("pf-precio").value) || 0),
+      costo: Math.floor(Number($("pf-costo").value) || 0),
+      stockMinimo: Math.floor(Number($("pf-minimo").value) || 0),
       descripcion: $("pf-descripcion").value,
       destacado: $("pf-destacado").checked,
       activo: $("pf-activo").checked,
