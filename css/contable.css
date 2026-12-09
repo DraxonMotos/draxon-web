@@ -244,3 +244,5 @@ input[type="month"], input[type="date"] { color-scheme: dark; }
   width: 70px; height: 38px; padding: 0 10px; margin: 0 4px;
   background: var(--input); border: 1px solid var(--borde); border-radius: 8px; color: white; font: inherit;
 }
+.cont-enlace-label { float: right; font-size: 12px; font-weight: 700; }
+.admin-form input[readonly] { opacity: 0.75; cursor: default; }

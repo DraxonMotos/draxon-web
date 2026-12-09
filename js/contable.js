@@ -1352,8 +1352,15 @@
   const nombreMedioPago = { "110505": "Efectivo", "111005": "Cuenta bancaria", "111010": "Nequi / Daviplata" };
 
   function pintarProveedores() {
-    el("cont-lista-proveedores").innerHTML = proveedores
-      .map(p => `<option value="${limpiar(p.nombre)}">${p.nit ? "NIT " + limpiar(p.nit) : ""}</option>`).join("");
+    // Desplegable de la compra: solo proveedores registrados (se crean en "Proveedores")
+    const lista = el("cont-lista-proveedores");
+    const elegido = lista.value;
+    lista.innerHTML = (proveedores.length
+      ? `<option value="">Elige un proveedor...</option>`
+      : `<option value="">Primero registra un proveedor</option>`) +
+      proveedores.map(p => `<option value="${limpiar(p.nombre)}">${limpiar(p.nombre)}${p.nit ? " · NIT " + limpiar(p.nit) : ""}</option>`).join("");
+    lista.value = proveedores.some(p => p.nombre === elegido) ? elegido : "";
+    formCompra.elements.nit.value = proveedores.find(p => p.nombre === lista.value)?.nit || "";
 
     el("cont-tabla-proveedores").innerHTML = proveedores.map(p => {
       const saldo = Number(p.credito) - Number(p.pagado);
@@ -1375,8 +1382,8 @@
 
   // Al elegir un proveedor del registro en la compra, completa el NIT
   formCompra.elements.proveedor.addEventListener("change", () => {
-    const p = proveedores.find(x => x.nombre.toLowerCase() === formCompra.elements.proveedor.value.trim().toLowerCase());
-    if (p && p.nit) formCompra.elements.nit.value = p.nit;
+    const p = proveedores.find(x => x.nombre === formCompra.elements.proveedor.value);
+    formCompra.elements.nit.value = p?.nit || "";
   });
 
   formProveedor.addEventListener("submit", async e => {

@@ -602,8 +602,9 @@
           <p class="admin-hint">Suma las unidades al inventario, actualiza el costo promedio y contabiliza la compra. Usa esto en vez de "Movimientos → Entrada" cuando compres mercancía.</p>
           <div class="admin-form-grid">
             <div class="form-group"><label>Fecha *</label><input type="date" name="fecha" required></div>
-            <div class="form-group"><label>Proveedor *</label><input type="text" name="proveedor" required list="cont-lista-proveedores" placeholder="Elige o escribe uno nuevo"><datalist id="cont-lista-proveedores"></datalist></div>
-            <div class="form-group"><label>NIT proveedor</label><input type="text" name="nit"></div>
+            <div class="form-group"><label>Proveedor * <button type="button" class="cont-enlace cont-enlace-label" data-ir="proveedores">+ Nuevo proveedor</button></label>
+              <select name="proveedor" id="cont-lista-proveedores" required><option value="">Elige un proveedor...</option></select></div>
+            <div class="form-group"><label>NIT proveedor</label><input type="text" name="nit" readonly placeholder="Se llena al elegir el proveedor"></div>
             <div class="form-group"><label>N.º factura del proveedor</label><input type="text" name="factura" placeholder="FE-1023"></div>
             <div class="form-group"><label>Forma de pago</label>
               <select name="formaPago">
