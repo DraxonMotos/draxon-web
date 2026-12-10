@@ -23,7 +23,7 @@ const SUPABASE_KEY = "sb_publishable_FN2VjYMBM049VL-H6CvMLQ_x9jw5RNT";
    web se ocultan y el contacto queda por correo y redes.
    NO poner aquí números personales.
    ====================================================== */
-const WHATSAPP_NEGOCIO = "";
+const WHATSAPP_NEGOCIO = "573001353639";   // eSIM Tigo de Draxon (300 135 3639)
 
 /* Correo del negocio (contacto, comprobantes de pago) */
 const CORREO_NEGOCIO = "contact.draxonmotos@gmail.com";
