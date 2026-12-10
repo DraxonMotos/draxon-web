@@ -353,8 +353,28 @@ function mostrarDetalleProducto() {
       </div>
 
       <div id="detail-alert"></div>
+
+      ${hayWhatsApp()
+        ? `<a href="${enlaceWhatsApp(textoProductoWhatsApp(producto, stockDisponible))}" target="_blank" rel="noopener"
+              class="btn btn-whatsapp detail-whatsapp">
+             💬 ${stockDisponible > 0 ? "Preguntar por este producto" : "Avísame cuando llegue"}
+           </a>`
+        : ""}
     </div>
   `;
+
+  // El botón flotante de esta página también pregunta por el producto
+  const flotante = document.querySelector(".whatsapp-float");
+  if (flotante && hayWhatsApp()) flotante.href = enlaceWhatsApp(textoProductoWhatsApp(producto, stockDisponible));
+}
+
+/* Mensaje que el cliente nos envía desde la ficha de un producto */
+function textoProductoWhatsApp(producto, stockDisponible) {
+  const pregunta = stockDisponible > 0
+    ? "¿Me das más información?"
+    : "Está agotado en la web, ¿me avisan cuando vuelva a llegar?";
+  return `Hola Draxon Motos 👋\n\nMe interesa *${producto.nombre}* ` +
+    `(código ${producto.sku}, ${formatearPrecio(producto.precio)}). ${pregunta}\n\n${location.href}`;
 }
 
 /* ======================================
@@ -810,6 +830,13 @@ function iniciarConsultaPedido() {
             </div>
           </div>
         </div>
+
+        ${hayWhatsApp() && pedido.estado !== "Pendiente de pago"
+          ? `<a href="${enlaceWhatsApp(`Hola Draxon Motos 👋\n\nTengo una pregunta sobre mi pedido *${pedido.numero}* (estado: ${pedido.estado}).`)}"
+                target="_blank" rel="noopener" class="btn btn-whatsapp order-whatsapp">
+               💬 Preguntar por este pedido
+             </a>`
+          : ""}
       </div>
     `;
   }
