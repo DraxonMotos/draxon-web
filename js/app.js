@@ -607,6 +607,21 @@ function fechaLimite(iso) {
   });
 }
 
+/* Resumen del pedido que el cliente nos envía por WhatsApp.
+   Al escribirnos él primero, queda abierto el chat y le
+   respondemos desde el celular del negocio. */
+function textoPedidoWhatsApp(pedido) {
+  const medio = obtenerMedioPago(pedido.metodoPago);
+  const lineas = (pedido.productos || [])
+    .map(l => `• ${l.cantidad} × ${l.nombre}${l.precio ? " — " + formatearPrecio(l.precio * l.cantidad) : ""}`)
+    .join("\n");
+  return `Hola Draxon Motos 👋\n\nAcabo de hacer el pedido *${pedido.numero}*:\n${lineas}\n\n` +
+    `Total: *${formatearPrecio(pedido.total)}*\nMedio de pago: ${medio.nombre}\n\n` +
+    (medio.numero
+      ? "Les envío el comprobante apenas pague."
+      : "¿Me envían los datos para pagar?");
+}
+
 /* Caja con los datos para pagar un pedido pendiente */
 function htmlInstruccionesPago(pedido) {
   const medio = obtenerMedioPago(pedido.metodoPago);
@@ -641,9 +656,13 @@ function htmlInstruccionesPago(pedido) {
            si no recibimos el pago, el pedido se cancela solo.</p>`
         : ""}
       ${hayWhatsApp()
-        ? `<a href="${enlaceWhatsApp(textoComprobante)}" target="_blank" rel="noopener" class="btn btn-whatsapp">
-             Enviar comprobante por WhatsApp
-           </a>`
+        ? (medio.numero
+          ? `<a href="${enlaceWhatsApp(textoComprobante)}" target="_blank" rel="noopener" class="btn btn-whatsapp">
+               Enviar comprobante por WhatsApp
+             </a>`
+          : `<a href="${enlaceWhatsApp(textoPedidoWhatsApp(pedido))}" target="_blank" rel="noopener" class="btn btn-whatsapp">
+               Pedir los datos de pago por WhatsApp
+             </a>`)
         : `<a href="${enlaceCorreo("Comprobante de pago " + pedido.numero, textoComprobante)}" class="btn btn-primary pay-mail-btn">
              Enviar comprobante por correo
            </a>
@@ -715,6 +734,8 @@ function iniciarCheckout() {
     }
 
     const pedido = resultadoPedido.pedido;
+    // Si la base de datos no devuelve las líneas, usamos las del carrito
+    if (!pedido.productos || !pedido.productos.length) pedido.productos = carrito;
     const numeroPedido = pedido.numero;
     const total = pedido.total;
 
@@ -734,6 +755,10 @@ function iniciarCheckout() {
         <p>Gracias ${escaparHTML(cliente.nombre)}. Tu número de pedido es <strong>${numeroPedido}</strong>
         por <strong>${formatearPrecio(total)}</strong>.</p>
         ${htmlInstruccionesPago(pedido)}
+        ${hayWhatsApp() && obtenerMedioPago(pedido.metodoPago).numero
+          ? `<a href="${enlaceWhatsApp(textoPedidoWhatsApp(pedido))}" target="_blank" rel="noopener"
+                class="btn btn-secondary checkout-wa-resumen">📲 Recibir mi pedido por WhatsApp</a>`
+          : ""}
         <p>Para consultarlo después necesitas este número y tu teléfono.</p>
         <a href="consulta-pedido.html?pedido=${numeroPedido}" class="checkout-track">Consultar mi pedido →</a>
       </div>

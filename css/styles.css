@@ -177,6 +177,7 @@ button, input, select, textarea { font-family: inherit; }
 
 .btn-whatsapp { background: var(--whatsapp); color: #04140a; margin-top: 14px; }
 .detail-whatsapp, .order-whatsapp { display: inline-flex; margin-top: 18px; }
+.checkout-wa-resumen { margin: 4px 0 14px; }
 
 /* =========================
    HERO
