@@ -1,0 +1,97 @@
+/* ======================================================
+   DRAXON MOTOS - encuesta.css
+   Página pública de la encuesta (encuesta.html).
+   ====================================================== */
+.enc-body { background: linear-gradient(180deg, #13294a 0%, var(--fondo) 340px); min-height: 100vh; }
+
+.enc { max-width: 560px; margin: 0 auto; padding: 28px 18px 50px; }
+.enc-logo { display: block; width: 110px; margin: 0 auto 14px; }
+.enc-logo img { width: 100%; border-radius: 50%; }
+.enc h1 { text-align: center; font-size: 26px; }
+.enc-intro { text-align: center; color: var(--texto-suave); font-size: 14px; line-height: 1.6; margin: 8px 0 22px; }
+
+.enc-caja {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  padding: 18px;
+  margin-bottom: 14px;
+}
+.enc-caja h2 { font-size: 16px; margin-bottom: 10px; }
+.enc-caja label { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 14px; margin-bottom: 14px; }
+.enc-caja label:last-child { margin-bottom: 0; }
+.enc-caja small { color: var(--texto-suave); font-weight: 500; }
+.enc-caja input[type="text"], .enc-caja textarea {
+  width: 100%;
+  padding: 12px;
+  background: var(--input);
+  border: 1px solid var(--borde);
+  border-radius: 9px;
+  color: white;
+  font-family: inherit;
+  font-size: 16px;
+}
+.enc-caja input[readonly] { color: var(--azul); font-weight: 800; }
+.enc-escala { color: var(--texto-suave); font-size: 12px; text-align: center; margin-bottom: 8px; }
+
+.enc-preg { padding: 12px 0; border-top: 1px solid var(--borde); }
+.enc-preg p { font-weight: 700; font-size: 14px; margin-bottom: 10px; }
+.enc-preg[hidden] { display: none; }
+.enc-caras { display: flex; justify-content: space-between; gap: 6px; }
+.enc-caras button {
+  flex: 1;
+  padding: 8px 0 6px;
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  color: var(--texto-suave);
+  cursor: pointer;
+  font-family: inherit;
+}
+.enc-caras span { display: block; font-size: 28px; filter: grayscale(0.8); opacity: 0.7; transition: transform 0.15s; }
+.enc-caras small { font-size: 11px; font-weight: 700; }
+.enc-caras button.elegido { background: rgba(42, 149, 255, 0.18); border-color: var(--azul); color: white; }
+.enc-caras button.elegido span { filter: none; opacity: 1; transform: scale(1.15); }
+
+.enc-nps { display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; }
+.enc-nps button {
+  aspect-ratio: 1;
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  color: white;
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 14px;
+  cursor: pointer;
+}
+.enc-nps button.elegido { background: var(--azul-boton); border-color: var(--azul-boton); }
+
+.falta { border-color: var(--rojo) !important; }
+.enc-preg.falta { border-top-color: var(--rojo); }
+.enc-preg.falta p { color: var(--rojo); }
+
+.enc-checks label { flex-direction: row; align-items: flex-start; gap: 10px; font-weight: 500; font-size: 13px; line-height: 1.5; color: #dce6f1; }
+.enc-checks input { width: 20px; height: 20px; flex-shrink: 0; margin-top: 1px; accent-color: var(--azul-boton); }
+.enc-checks b { color: var(--rojo); }
+
+.enc-enviar { width: 100%; min-height: 54px; font-size: 16px; margin-top: 6px; }
+.enc-enviar:disabled { opacity: 0.6; }
+.enc-codigo { text-align: center; color: #7d8fa5; font-size: 11px; margin-top: 14px; }
+
+.enc-gracias { text-align: center; padding: 40px 10px; }
+.enc-gracias[hidden] { display: none; }
+.enc-check {
+  width: 84px; height: 84px; margin: 0 auto 18px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: rgba(71, 217, 139, 0.15);
+  color: var(--verde);
+  font-size: 42px; font-weight: 900;
+}
+.enc-gracias p { color: var(--texto-suave); margin: 10px 0 24px; line-height: 1.6; }
+
+@media (max-width: 400px) {
+  .enc-nps { grid-template-columns: repeat(6, 1fr); }
+  .enc-caras span { font-size: 24px; }
+}

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Califica tu experiencia con Draxon Motos">
+  <title>¿Cómo te atendimos? | Draxon Motos</title>
+  <link rel="icon" href="favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-16.png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <meta name="theme-color" content="#0e1d31">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/encuesta.css">
+</head>
+<body class="enc-body">
+
+  <main class="enc">
+    <a href="index.html" class="enc-logo"><img src="img/logo-redondo.png" alt="Draxon Motos"></a>
+
+    <!-- ===== FORMULARIO ===== -->
+    <form id="enc-form" novalidate>
+      <h1>¿Cómo te fue, rider?</h1>
+      <p class="enc-intro">Gracias por confiar en Draxon. Detrás de cada pedido hay alguien que también vive las motos, y queremos saber cómo te fue. Son 2 minutos.</p>
+
+      <section class="enc-caja">
+        <h2>Tus datos</h2>
+        <label>Nombre <small>(opcional)</small>
+          <input type="text" name="nombre" maxlength="80" autocomplete="given-name"></label>
+        <label>N.º de pedido <small>(si compraste en la tienda online)</small>
+          <input type="text" name="pedido" id="enc-pedido" maxlength="12" placeholder="DRX-" autocomplete="off"></label>
+      </section>
+
+      <section class="enc-caja">
+        <h2>Califica tu experiencia</h2>
+        <p class="enc-escala">1 = muy malo · 2 = malo · 3 = regular · 4 = bueno · 5 = excelente</p>
+        <div id="enc-preguntas"></div>
+      </section>
+
+      <section class="enc-caja">
+        <h2>6. ¿Nos recomendarías a un amigo que rueda?</h2>
+        <p class="enc-escala">0 = nunca · 10 = seguro que sí</p>
+        <div class="enc-nps" data-campo="nps"></div>
+      </section>
+
+      <section class="enc-caja">
+        <label>7. ¿Qué podemos mejorar?
+          <textarea name="mejorar" rows="3" maxlength="1000"></textarea></label>
+        <label>8. ¿Qué te gustaría encontrar en Draxon?
+          <textarea name="encontrar" rows="2" maxlength="500"></textarea></label>
+        <label>9. ¿Qué moto tienes? <small>(opcional, para recomendarte mejor)</small>
+          <input type="text" name="moto" maxlength="80"></label>
+      </section>
+
+      <section class="enc-caja enc-checks">
+        <label><input type="checkbox" name="acepta_datos" required>
+          <span>Autorizo a DRAXON MOTOS a tratar mis datos para gestionar esta encuesta y mejorar su servicio, según su Política de tratamiento de datos personales (DRX-SGC-POL-002). <b>*</b></span></label>
+        <label><input type="checkbox" name="acepta_testimonio">
+          <span>Autorizo que mi opinión se publique como testimonio con mi nombre de pila.</span></label>
+        <label><input type="checkbox" name="acepta_novedades">
+          <span>Quiero recibir novedades, promociones y planes del Draxon Riders Club.</span></label>
+      </section>
+
+      <div id="enc-error"></div>
+      <button type="submit" class="btn btn-primary enc-enviar" id="enc-enviar">Enviar mi opinión</button>
+      <p class="enc-codigo">DRX-SGC-FOR-003 · Encuesta de satisfacción del cliente · v01</p>
+    </form>
+
+    <!-- ===== GRACIAS ===== -->
+    <section class="enc-gracias" id="enc-gracias" hidden>
+      <div class="enc-check">✓</div>
+      <h1>¡Gracias, rider!</h1>
+      <p>Tu opinión ya nos llegó. La leemos toda, y si algo no estuvo bien te vamos a contactar para arreglarlo.</p>
+      <a href="productos.html" class="btn btn-primary">Ver la tienda</a>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/encuesta.js"></script>
+</body>
+</html>
