@@ -62,8 +62,9 @@ Abre `index.html` con Live Server. Deben aparecer los 6 productos. Entra a `admi
 
 ## Pagos y stock apartado (04-pagos-y-stock-apartado.sql)
 - Correr `supabase/04-pagos-y-stock-apartado.sql` en el SQL Editor (una vez; se puede repetir sin problema).
-- Llenar los datos de cobro en `js/config.js` → `PAGOS` (número de Nequi, Daviplata, llave Bre-B, cuenta bancaria y titular). Si un medio queda vacío, al cliente se le dice que le mandamos los datos por WhatsApp; con `activo: false` se oculta.
-- Flujo: el cliente confirma → pedido **Pendiente de pago** y unidades **apartadas** 24 horas → envía comprobante por WhatsApp → en el panel lo marcas **Pagado** (pide la referencia del comprobante) y ahí sale del inventario. Si no paga en 24 horas, se cancela solo y las unidades vuelven a estar disponibles.
+- WhatsApp del negocio: en `js/config.js` → `WHATSAPP_NEGOCIO` (con 57, sin espacios, ej. `"573001234567"`). Vacío = todos los botones de WhatsApp se ocultan y el contacto y los comprobantes van por correo (`CORREO_NEGOCIO`). Nunca poner un número personal.
+- Llenar los datos de cobro en `js/config.js` → `PAGOS` (número de Nequi, Daviplata, llave Bre-B, cuenta bancaria y titular). Si un medio queda vacío, al cliente se le dice que le mandamos los datos para pagar; con `activo: false` se oculta.
+- Flujo: el cliente confirma → pedido **Pendiente de pago** y unidades **apartadas** 24 horas → envía comprobante por WhatsApp (o por correo si aún no hay número) → en el panel lo marcas **Pagado** (pide la referencia del comprobante) y ahí sale del inventario. Si no paga en 24 horas, se cancela solo y las unidades vuelven a estar disponibles.
 
 ## Contabilidad y nómina (05-contabilidad-y-nomina.sql)
 - Correr `supabase/05-contabilidad-y-nomina.sql` en el SQL Editor (una vez; se puede repetir). Contabiliza también los pedidos ya pagados.

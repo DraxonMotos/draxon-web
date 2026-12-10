@@ -16,11 +16,24 @@ const SUPABASE_URL = "https://bgubyqvbroecvgfwjpww.supabase.co";
 const SUPABASE_KEY = "sb_publishable_FN2VjYMBM049VL-H6CvMLQ_x9jw5RNT";
 
 /* ======================================================
+   WHATSAPP DEL NEGOCIO
+   Número de WhatsApp de Draxon con el 57 adelante y sin
+   espacios, ej: "573001234567".
+   Mientras esté vacío (""), los botones de WhatsApp de la
+   web se ocultan y el contacto queda por correo y redes.
+   NO poner aquí números personales.
+   ====================================================== */
+const WHATSAPP_NEGOCIO = "";
+
+/* Correo del negocio (contacto, comprobantes de pago) */
+const CORREO_NEGOCIO = "contact.draxonmotos@gmail.com";
+
+/* ======================================================
    MEDIOS DE PAGO (transferencia con confirmación manual)
 
    Llena "numero" y "titular" de cada medio. Si un medio
    queda con numero vacío, al cliente le decimos que le
-   enviamos los datos por WhatsApp.
+   enviamos los datos para pagar.
    Para ocultar un medio, pon activo: false.
    ====================================================== */
 const PAGOS = [
@@ -28,7 +41,7 @@ const PAGOS = [
     id: "nequi",
     nombre: "Nequi",
     activo: true,
-    numero: "",          // ej: "314 254 9000"
+    numero: "",          // ej: "300 123 4567"
     titular: "",         // ej: "Juan Sandoval"
     instrucciones: "Envía el valor exacto desde tu app Nequi al número indicado."
   },
@@ -62,7 +75,7 @@ const PAGOS = [
    REDES SOCIALES (pie de página)
    Pega el enlace completo de cada red. Si una red queda
    vacía (""), su enlace no se muestra en la web.
-   WhatsApp usa el número de la tienda (no va aquí).
+   WhatsApp usa WHATSAPP_NEGOCIO (arriba), no va aquí.
    ====================================================== */
 const REDES = {
   facebook: "https://www.facebook.com/profile.php?id=61558430613116",

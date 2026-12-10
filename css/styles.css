@@ -1319,3 +1319,8 @@ button, input, select, textarea { font-family: inherit; }
 
   .whatsapp-float { right: 18px; bottom: 18px; width: 54px; height: 54px; font-size: 24px; }
 }
+
+/* Elementos ocultos por JS (ej. WhatsApp sin número del negocio) */
+[hidden] { display: none !important; }
+.contact-link { overflow-wrap: anywhere; }
+.pay-mail-btn { margin-top: 14px; }

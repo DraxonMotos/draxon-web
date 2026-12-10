@@ -7,7 +7,9 @@
 /* ======================================
    CONFIGURACIÓN
    ====================================== */
-const WHATSAPP_DRAXON = "573142549000";
+// El número y el correo se configuran en js/config.js
+const WHATSAPP_DRAXON = String(typeof WHATSAPP_NEGOCIO !== "undefined" ? WHATSAPP_NEGOCIO : "").replace(/\D/g, "");
+const CORREO_DRAXON = typeof CORREO_NEGOCIO !== "undefined" ? CORREO_NEGOCIO : "contact.draxonmotos@gmail.com";
 const CLAVE_CARRITO = "draxon-carrito";
 
 /* ======================================
@@ -35,8 +37,17 @@ function unidades(cantidad) {
   return cantidad === 1 ? "unidad" : "unidades";
 }
 
+// true solo si hay un número de WhatsApp del negocio configurado
+function hayWhatsApp() {
+  return WHATSAPP_DRAXON.length >= 10;
+}
+
 function enlaceWhatsApp(texto) {
   return `https://wa.me/${WHATSAPP_DRAXON}?text=${encodeURIComponent(texto)}`;
+}
+
+function enlaceCorreo(asunto, texto) {
+  return `mailto:${CORREO_DRAXON}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(texto)}`;
 }
 
 /* ======================================
@@ -596,7 +607,7 @@ function htmlInstruccionesPago(pedido) {
     `
     : `
       <p class="pay-help">
-        Te enviamos por WhatsApp los datos de ${escaparHTML(medio.nombre)} para pagar
+        Te enviamos los datos de ${escaparHTML(medio.nombre)} para pagar
         <strong>${formatearPrecio(pedido.total)}</strong>. Escríbenos con el botón de abajo.
       </p>
     `;
@@ -609,9 +620,14 @@ function htmlInstruccionesPago(pedido) {
         ? `<p class="pay-deadline">⏱ Te apartamos los productos hasta el <strong>${fechaLimite(pedido.venceEn)}</strong>;
            si no recibimos el pago, el pedido se cancela solo.</p>`
         : ""}
-      <a href="${enlaceWhatsApp(textoComprobante)}" target="_blank" rel="noopener" class="btn btn-whatsapp">
-        Enviar comprobante por WhatsApp
-      </a>
+      ${hayWhatsApp()
+        ? `<a href="${enlaceWhatsApp(textoComprobante)}" target="_blank" rel="noopener" class="btn btn-whatsapp">
+             Enviar comprobante por WhatsApp
+           </a>`
+        : `<a href="${enlaceCorreo("Comprobante de pago " + pedido.numero, textoComprobante)}" class="btn btn-primary pay-mail-btn">
+             Enviar comprobante por correo
+           </a>
+           <p class="pay-help">Escríbenos a <strong>${escaparHTML(CORREO_DRAXON)}</strong> y adjunta la foto del comprobante.</p>`}
     </div>
   `;
 }
@@ -769,7 +785,7 @@ function iniciarConsultaPedido() {
         ${pedido.estado === "Pendiente de pago" ? htmlInstruccionesPago(pedido) : ""}
         ${pedido.estado === "Cancelado" && (pedido.historial || []).some(h => h.nota === "Venció sin pago")
           ? `<p class="pay-help">Este pedido se canceló porque no recibimos el pago a tiempo.
-             Si ya pagaste, escríbenos por WhatsApp.</p>`
+             Si ya pagaste, escríbenos ${hayWhatsApp() ? "por WhatsApp" : `a ${escaparHTML(CORREO_DRAXON)}`}.</p>`
           : ""}
 
         <div class="order-grid">
@@ -813,10 +829,14 @@ function iniciarConsultaPedido() {
 
 /* ======================================
    FORMULARIO DE CONTACTO → WHATSAPP
+   (o correo, si aún no hay WhatsApp del negocio)
    ====================================== */
 function iniciarFormularioContacto() {
   const formulario = document.getElementById("contact-form");
   if (!formulario) return;
+
+  const boton = formulario.querySelector(".contact-submit");
+  if (boton && !hayWhatsApp()) boton.textContent = "Enviar mensaje por correo";
 
   formulario.addEventListener("submit", evento => {
     evento.preventDefault();
@@ -834,13 +854,18 @@ function iniciarFormularioContacto() {
       `Nombre: ${nombre}\nTeléfono: ${telefono}\nCorreo: ${correo}\n` +
       `Motivo: ${motivo}\n\nMensaje:\n${mensaje}`;
 
-    window.open(enlaceWhatsApp(texto), "_blank", "noopener");
+    if (hayWhatsApp()) {
+      window.open(enlaceWhatsApp(texto), "_blank", "noopener");
+    } else {
+      window.location.href = enlaceCorreo(`Contacto web: ${motivo}`, texto);
+    }
 
     const respuesta = document.getElementById("contact-response");
     if (respuesta) {
       respuesta.innerHTML = `
         <div class="draxon-alert draxon-alert-success">
-          ✓ Abrimos WhatsApp con tu mensaje. Solo pulsa enviar allí.
+          ✓ Abrimos ${hayWhatsApp() ? "WhatsApp" : "tu correo"} con tu mensaje. Solo pulsa enviar allí.
+          ${hayWhatsApp() ? "" : `<br>Si no se abrió, escríbenos a <strong>${escaparHTML(CORREO_DRAXON)}</strong>.`}
         </div>
       `;
     }
@@ -849,9 +874,19 @@ function iniciarFormularioContacto() {
 
 /* ======================================
    ENLACES DE WHATSAPP FIJOS
-   (botón flotante y tarjetas con data-whatsapp)
+   (botón flotante y tarjetas con data-whatsapp;
+   número en js/config.js → WHATSAPP_NEGOCIO)
    ====================================== */
 function iniciarEnlacesWhatsApp() {
+  // Sin número del negocio: se ocultan (nunca quedan botones rotos).
+  // data-whatsapp-bloque marca el contenedor que se oculta junto con el enlace.
+  if (!hayWhatsApp()) {
+    document.querySelectorAll("[data-whatsapp]").forEach(enlace => {
+      (enlace.closest("[data-whatsapp-bloque]") || enlace).hidden = true;
+    });
+    return;
+  }
+
   document.querySelectorAll("[data-whatsapp]").forEach(enlace => {
     enlace.href = enlaceWhatsApp(
       enlace.dataset.whatsapp || "Hola Draxon Motos 👋, quiero información."
